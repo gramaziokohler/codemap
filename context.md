@@ -70,7 +70,8 @@ same layout for `compas_timber`. There are no automated tests in the repository 
 - **Pipes got longer and cross more on the grid** than before it. Domain, by dependencies, crossings: `compas` 143 to
   153, `compas_timber` 324 to 394, `compas_fab` 537 to 673, `compas_model` 59 to 52. `compas_timber` is still dense.
 - Pits: the flat corridors still cross other rooms (the lanes are for buildings only).
-- Pipes between tiers that are not neighbours drop straight down, through platforms or buildings in between.
+- Pipes between tiers that are not neighbours: fixed (`shaft`, `hole`). They go down beside a platform they pass, or
+  through a round hole in it at a street crossing, never through a building (checked on all sample maps, both forms).
 - Platforms grew with the grid in `compas` (Domain 88 to 96, Integration 72 to 88, Application 48 to 64, Data 24 to 40)
   and `compas_fab` (Domain 64 to 72, Integration 40 to 56, Application 24 to 40).
 - Application still covers part of Domain in `compas`.

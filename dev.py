@@ -36,7 +36,7 @@ CLIENT = """<script>
   let [css, page] = "__REV__".split(" ");
   const save = () => { try {
     sessionStorage.setItem(KEY, JSON.stringify({ viewKind, colorBy, cut, grouping, selected, scroll: scrollY,
-      panel: $("#panel").scrollTop, zoom: camera.zoom, pos: camera.position.toArray(), target: controls.target.toArray() }));
+      panel: $("#panel").scrollTop, drawer: $(".stage").classList.contains("drawer-open"), zoom: camera.zoom, pos: camera.position.toArray(), target: controls.target.toArray() }));
   } catch (e) { /* the page's script failed: keep what was saved before */ } };
   try { // what was saved goes only once it is back, so it survives a save that breaks the script
     const s = JSON.parse(sessionStorage.getItem(KEY) || "null");
@@ -46,7 +46,7 @@ CLIENT = """<script>
       press("view-tabs", "v", s.viewKind); press("color-tabs", "c", s.colorBy); press("group-tabs", "g", s.grouping);
       build(); legend(); cutUI(); table(); coupling(); setView(s.viewKind);
       camera.position.fromArray(s.pos); camera.zoom = s.zoom; camera.updateProjectionMatrix();
-      controls.target.fromArray(s.target); controls.update(); select(s.selected);
+      controls.target.fromArray(s.target); controls.update(); select(s.selected); drawer(!!s.drawer);
       scrollTo(0, s.scroll); $("#panel").scrollTop = s.panel; needs = true;
     }
     sessionStorage.removeItem(KEY);

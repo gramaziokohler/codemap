@@ -43,7 +43,7 @@ HERE = Path(__file__).resolve().parent
 
 # ----------------------------------------------------------------------------------------------- layers and tiers
 # Semi-standard layers, detected from what a file uses, not declared per repository. A file gets the layer of the
-# strongest concern it shows; a file that shows several I/O concerns at once is "mixed" (a layer violation).
+# strongest concern it shows; concerns its layer should not carry are its layer violations (see violations()).
 LAYERS = ["presentation", "interface", "application", "domain", "infrastructure", "adapter", "test"]
 # The classic tiers the map's platforms stand for, top to bottom, and the layers each one gathers.
 TIERS = [
@@ -133,11 +133,16 @@ def layer_of(rec: FileRecord, text: str) -> tuple[str, list[str]]:
     return "domain", signs
 
 
-def violations(layer: str, signs: list[str]) -> list[str]:
+# a file whose path says it is the model or its rules: any I/O in it is domain code reaching out of its layer (the
+# layer itself cannot say so, since I/O signs move a file out of "domain")
+DOMAIN_PATH = re.compile(r"(^|[/_.])(domain|models?|entit(y|ies)|core|logic|rules?|geometry)([/_.]|$)", re.I)
+
+
+def violations(layer: str, signs: list[str], path: str = "") -> list[str]:
     """Concerns a file of this layer should not carry itself."""
     io = [s for s in signs if s in ("storage", "network", "ui")]
     out = []
-    if layer == "domain" and io:
+    if layer != "test" and io and DOMAIN_PATH.search(path):
         out.append("domain code with " + ", ".join(io))
     if layer == "presentation" and "storage" in signs:
         out.append("presentation code that stores data")
@@ -300,42 +305,60 @@ def cochange(root: Path, files: set[str], max_files: int = 12) -> tuple[dict[tup
     return pairs, recent, last
 
 
-def clones(recs: dict[str, FileRecord], k: int = 60) -> tuple[dict[str, float], dict[tuple[str, str], int], dict]:
-    """Token runs of length k that occur in more than one place: the share of each file's tokens inside such a run,
-    shared runs per pair of files, and per file the line ranges and the other files of its largest clones."""
+def clones(
+    recs: dict[str, FileRecord], k: int = 60, min_lines: int = 5, min_distinct: int = 15
+) -> tuple[dict[str, int], dict[tuple[str, str], int], dict]:
+    """Copied code: runs of k tokens (names kept, literals blanked: see extract._tokens) found in more than one place,
+    each spanning at least min_lines lines and made of at least min_distinct different tokens (so a table of numbers
+    or a row of one-line getters is no clone). Returns per file its duplicated lines, per pair of files the lines
+    they have in common (the larger side), and per file the other files and the lines where its clones start."""
     seen: dict[int, list[tuple[str, int]]] = defaultdict(list)
+    base, mod = 1_000_003, (1 << 61) - 1
+    power = pow(base, k - 1, mod)
     for r in recs.values():
         toks = r.tokens
         if len(toks) < k:
             continue
         h = 0
-        base, mod = 1_000_003, (1 << 61) - 1
-        power = pow(base, k - 1, mod)
         for i, t in enumerate(toks):
             if i >= k:
                 h = (h - toks[i - k] * power) % mod
             h = (h * base + t) % mod
-            if i >= k - 1 and i % 4 == 0:  # sample every 4th window: plenty for runs of 60 tokens
+            # sample by content, not position, so the same run is sampled wherever it sits in its file
+            if i >= k - 1 and h % 4 == 0:
                 seen[h].append((r.path, i - k + 1))
-    dup_tokens: dict[str, set[int]] = defaultdict(set)
-    pairs: dict[tuple[str, str], int] = defaultdict(int)
+    dup_lines: dict[str, set[int]] = defaultdict(set)
+    with_: dict[tuple[str, str], set[int]] = defaultdict(set)  # (f, g): f's lines copied in g
     where: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(list))
     for occ in seen.values():
         if len(occ) < 2 or len(occ) > 12:  # boilerplate repeated everywhere is not a clone worth showing
             continue
+        f0, i0 = occ[0]
+        run = recs[f0].tokens[i0 : i0 + k]
+        if len(set(run)) < min_distinct:
+            continue
+        kept: list[tuple[str, int]] = []  # a periodic run overlapping itself in one file is not a copy
         for f, i in occ:
-            dup_tokens[f].update(range(i, i + k))
-        fs = sorted({f for f, _ in occ})
-        for a_i, a in enumerate(fs):
-            for b in fs[a_i + 1 :]:
-                pairs[(a, b)] += 1
-        for f, i in occ:
-            line = recs[f].token_lines[i]
-            for g, _ in occ:
+            if not any(f == g and abs(i - j) < k for g, j in kept):
+                kept.append((f, i))
+        if len(kept) < 2:
+            continue
+        spans = {(f, i): recs[f].token_lines[i : i + k] for f, i in kept}
+        if any(s[-1] - s[0] + 1 < min_lines for s in spans.values()):
+            continue
+        for (f, i), lines in spans.items():
+            ls = set(lines)
+            dup_lines[f] |= ls
+            for g, _ in kept:
                 if g != f:
-                    where[f][g].append(line)
-    share = {f: len(s) / max(1, len(recs[f].tokens)) for f, s in dup_tokens.items()}
-    return share, pairs, where
+                    with_[(f, g)] |= ls
+                    where[f][g].append(lines[0])
+    lines_of = {f: len(s) for f, s in dup_lines.items()}
+    pairs: dict[tuple[str, str], int] = {}
+    for (f, g), ls in with_.items():
+        if f < g:
+            pairs[(f, g)] = max(len(ls), len(with_.get((g, f), ())))
+    return lines_of, pairs, where
 
 
 # ----------------------------------------------------------------------------------------------- rooms
@@ -1024,7 +1047,9 @@ def tiers_of(recs, overrides: dict[str, str] | None = None) -> dict[str, str]:
     return out
 
 
-def metrics(root, cfg, recs, texts, member, rooms, tiers, deps, co, recent, last, share, clone_pairs, clone_where):
+def metrics(
+    root, cfg, recs, texts, member, rooms, tiers, deps, co, recent, last, dup_by_file, clone_pairs, clone_where
+):
     files_out = {}
     for path, r in recs.items():
         layer, signs = layer_of(r, r.code)
@@ -1045,7 +1070,8 @@ def metrics(root, cfg, recs, texts, member, rooms, tiers, deps, co, recent, last
             "magic": r.magic[:60],
             "magic_n": len(r.magic),
             "swallowed": r.swallowed,
-            "dup": round(share.get(path, 0.0), 3),
+            "dup": round(min(1.0, dup_by_file.get(path, 0) / max(1, r.loc)), 3),
+            "dup_lines": dup_by_file.get(path, 0),
             "clones_with": {
                 g: sorted(set(lines))[:6]
                 for g, lines in sorted(clone_where.get(path, {}).items(), key=lambda kv: -len(kv[1]))[:6]
@@ -1053,7 +1079,7 @@ def metrics(root, cfg, recs, texts, member, rooms, tiers, deps, co, recent, last
             "layer": layer,
             "tier": tiers[path],
             "signs": signs,
-            "violations": violations(layer, signs),
+            "violations": violations(layer, signs, path),
             "recent": recent.get(path, 0),
             "last": last.get(path),
             "generated": any(fnmatch.fnmatch(path, p) for p in cfg["generated"]),
@@ -1064,8 +1090,7 @@ def metrics(root, cfg, recs, texts, member, rooms, tiers, deps, co, recent, last
         fs = [files_out[p] | {"path": p} for p in files_out if files_out[p]["room"] == rid]
         code = [f for f in fs if not f["generated"]]
         loc = sum(f["loc"] for f in code)
-        toks = sum(len(recs[f["path"]].tokens) for f in code) or 1
-        dup = sum(f["dup"] * len(recs[f["path"]].tokens) for f in code) / toks
+        dup_lines = sum(f["dup_lines"] for f in code)
         funcs = sum(f["functions"] for f in code)
         cxs = [c.complexity for f in code for c in recs[f["path"]].functions] or [0]
         layers = Counter(f["layer"] for f in code)
@@ -1089,7 +1114,8 @@ def metrics(root, cfg, recs, texts, member, rooms, tiers, deps, co, recent, last
             "magic_n": sum(f["magic_n"] for f in code),
             "magic_kloc": round(1000 * sum(f["magic_n"] for f in code) / max(loc, 1), 1),
             "swallowed_n": sum(len(f["swallowed"]) for f in code),
-            "dup": round(dup, 3),
+            "dup": round(min(1.0, dup_lines / max(1, loc)), 3),
+            "dup_lines": dup_lines,
             "layers": dict(layers),
             "violations_n": sum(len(f["violations"]) for f in code),
             "churn": churn,
@@ -1322,7 +1348,7 @@ def main(argv: list[str] | None = None) -> int:
     if ix:
         deps = precise.dependencies(recs, ix, deps)
     co, recent, last = cochange(root, set(recs))
-    share, clone_pairs, clone_where = clones(
+    dup_by_file, clone_pairs, clone_where = clones(
         {p: r for p, r in recs.items() if not any(fnmatch.fnmatch(p, g) for g in cfg["generated"])}
     )
     tiers = tiers_of(recs, cfg.get("tiers", {}))
@@ -1336,7 +1362,7 @@ def main(argv: list[str] | None = None) -> int:
     notes = [f"{len(cfg.get('anchors', {}))} anchoring hints", *index_notes]
     total = sum(r.loc for r in recs.values()) or 1
     resolved = round(sum(recs[p].loc for p in cov) / total, 3)
-    args_m = (recent, last, share, clone_pairs, clone_where)
+    args_m = (recent, last, dup_by_file, clone_pairs, clone_where)
     files_out, room_out, links, clone_links, cycles = metrics(
         root, cfg, recs, texts, member, rooms, tiers, deps, co, *args_m
     )
@@ -1374,6 +1400,8 @@ def main(argv: list[str] | None = None) -> int:
             "folder": view(froom_out, flinks, fclone_links, fcycles, ffiles),
         },
         "platforms": platforms,
+        # copied code between two files, as the lines they have in common (10 or more): the arcs from floor to floor
+        "clone_files": [{"a": a, "b": b, "n": n} for (a, b), n in sorted(clone_pairs.items()) if n >= 10],
         "streets": grids,
         "fit": fitted,
         "precision": {"resolved": resolved, "tools": sorted(set(ix.tools)) if ix else []},

@@ -22,7 +22,8 @@ seeds; nothing is pinned.
 
 - **Syntax** (every language): [tree-sitter](https://tree-sitter.github.io) parses each file; size, functions,
   complexity (McCabe: decisions per function), parameters, magic values, swallowed errors and clones (a rolling hash
-  over normalised runs of 60 tokens) are counted on the syntax trees.
+  over runs of 60 tokens that keep their names, only literals blanked, each spanning 5 lines or more; counted in
+  copied lines) are counted on the syntax trees.
 - **References, resolved** where a compiler-grade indexer covers the language (`[index]` in the config): the
   [SCIP](https://github.com/sourcegraph/scip) indexers [scip-python](https://github.com/sourcegraph/scip-python)
   (Pyright), [scip-typescript](https://github.com/sourcegraph/scip-typescript) (the TypeScript compiler) and

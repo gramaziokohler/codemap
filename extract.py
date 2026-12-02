@@ -414,7 +414,8 @@ def _in_index(p) -> bool:
 
 
 def _tokens(root, src: bytes, rec: FileRecord) -> None:
-    """Leaves as a normalised stream: identifiers -> I, literals -> L, everything else as itself; comments out."""
+    """Leaves as a stream for finding copied code: literals -> L, names and everything else as themselves (so a
+    clone is the same code, not merely code of the same shape); comments out."""
     stack = [root]
     while stack:
         n = stack.pop()
@@ -424,7 +425,7 @@ def _tokens(root, src: bytes, rec: FileRecord) -> None:
             if n.type in NUMBERS or n.type in STRINGS:
                 tok = "L"
             elif "identifier" in n.type or n.type in ("name", "this", "self"):
-                tok = "I"
+                tok = "I:" + _text(n, src)
             else:
                 tok = _text(n, src) if n.end_byte - n.start_byte < 12 else n.type
             if tok.strip():

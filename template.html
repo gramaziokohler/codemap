@@ -15,19 +15,18 @@
 body { margin: 0; font: 14px/1.45 var(--sans); color: var(--ink); background: #e7baa8; }
 a { color: inherit; }
 .stage {
-  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100vh;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 0px; overflow: hidden; height: 100vh; transition: grid-template-columns .25s ease;
   background:
     radial-gradient(ellipse at 15% 13%, #dc9687 0, transparent 56%),
     radial-gradient(ellipse at 2% 66%, #efd1a2 0, transparent 54%),
     radial-gradient(ellipse at 84% 83%, #b5b0cd 0, transparent 64%),
     linear-gradient(125deg, #dfab9b, #e5c7b8 55%, #b2b2cb);
 }
+.stage.drawer-open { grid-template-columns: minmax(0, 1fr) 420px; }
 .world { position: relative; min-width: 0; overflow: hidden; }
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .labels div { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; text-align: center; }
-.labels .room { font: 600 13px var(--sans); color: var(--ink); text-shadow: 0 0 3px #fbf8f3, 0 0 3px #fbf8f3, 0 0 6px #fbf8f3; }
-.labels .room small { display: block; font: 10px var(--mono); color: var(--ink-2); }
 .labels .wing { font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c); transform: none; text-shadow: 0 0 3px #fbf8f3, 0 0 3px #fbf8f3; }
 .labels.moving { opacity: .25; transition: opacity .2s; }
 .compo { display: flex; height: 9px; border-radius: 3px; overflow: hidden; margin: 6px 0 4px; }
@@ -36,18 +35,34 @@ a { color: inherit; }
 .fitnum b { font: 600 26px var(--sans); letter-spacing: -.02em; color: var(--ink); }
 .fitnum span { font: 11px var(--mono); color: var(--muted); }
 .sub-h { font: 600 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin: 12px 0 2px; }
-.cut { position: absolute; right: 18px; top: 64px; width: 132px; padding: 10px 10px 10px 12px; background: #fffdf8d9; border: 1px solid #0000000f; border-radius: 12px; backdrop-filter: blur(6px); box-shadow: 0 6px 24px #0001; user-select: none; z-index: 3; }
-.cut .ttl { font: 600 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 6px; }
-.cut .track { position: relative; padding-left: 18px; cursor: ns-resize; touch-action: none; }
-.cut .track::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 2px; background: var(--line); border-radius: 1px; }
-.cut .stop { position: relative; display: block; width: 100%; text-align: left; border: 0; background: none; padding: 4px 0; font: 500 12px var(--sans); color: var(--ink-2); cursor: pointer; }
-.cut .stop::before { content: ""; position: absolute; left: -16px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--c, #b9b1aa); border: 2px solid #fffdf8; }
+.cut { position: absolute; right: 18px; top: 64px; bottom: 44px; width: 168px; padding: 14px 12px 12px 12px; border-radius: 22px; user-select: none; z-index: 3; display: flex; flex-direction: column; }
+.cut .ttl { font: 600 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
+.cut .lever { position: relative; flex: 1; min-height: 160px; margin: 10px 0 8px; cursor: ns-resize; touch-action: none; }
+/* the rod the platforms are threaded on */
+.cut .rod { position: absolute; left: 20px; top: 8px; bottom: 8px; width: 8px; border-radius: 4px; background: linear-gradient(90deg, #ffffffcc, #d8cfc8 45%, #f4eee8 70%, #ffffffcc); box-shadow: inset 1px 1px 2px #7a4a4a40, inset -1px -1px 2px #ffffffb3, 0 0 0 1px #ffffff80; }
+.cut .stops { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.cut .stop { position: relative; display: flex; align-items: center; gap: 14px; height: 30px; padding: 0; border: 0; background: none; font: 500 12px var(--sans); color: var(--ink-2); cursor: pointer; text-align: left; }
+.cut .slab { position: relative; flex: none; width: 30px; height: 30px; margin-left: 9px; transform: scaleY(.5) rotate(45deg); border-radius: 4px; background: linear-gradient(135deg, #ffffffb3, transparent 60%), var(--c); box-shadow: 3px 3px 0 color-mix(in srgb, var(--c) 70%, #303038), 0 0 0 1px #ffffffa6 inset; transition: opacity var(--flight) var(--glide), filter var(--flight) var(--glide), box-shadow .6s; z-index: 1; }
+.cut .slab::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: #d8cfc8; box-shadow: inset 1px 1px 2px #7a4a4a66; } /* where the rod goes through */
+.cut .cap { flex: none; width: 16px; height: 16px; margin-left: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #e7dfd8); box-shadow: 1px 2px 4px #7a4a4a40, inset 0 0 0 1px #ffffffb3; z-index: 1; }
+.cut .stop.away .slab { opacity: .18; filter: grayscale(.6); }
+.cut .stop.away { color: var(--muted); text-decoration: line-through; text-decoration-color: #89838b80; }
+.cut .stop.below .slab { opacity: .5; }
 .cut .stop.below { color: var(--muted); }
 .cut .stop[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
-.cut .stop[aria-pressed="true"]::before { width: 12px; height: 12px; margin-top: -6px; left: -18px; box-shadow: 0 0 0 2px var(--orange); }
+.cut .stop[aria-pressed="true"] .slab { box-shadow: 3px 3px 0 color-mix(in srgb, var(--c) 70%, #303038), 0 0 0 2px var(--orange), 0 0 14px #ee713880; }
+/* the handle: a glass grip round the rod, sliding to the tier the cut is at */
+.cut .knob { position: absolute; left: 6px; top: 0; width: 36px; height: 16px; border-radius: 8px; z-index: 2; pointer-events: none;
+  background: radial-gradient(ellipse at 35% 25%, #ffffffe6, #ffd2bccc 45%, #ee7138e6 100%);
+  box-shadow: 0 4px 12px #c2432b59, inset 0 1px 1px #ffffffcc, inset 0 -2px 3px #c2432b66; transition: top var(--flight) var(--glide); }
+.cut .fill { position: absolute; left: 20px; top: 8px; width: 8px; height: 0; border-radius: 4px; z-index: 0; pointer-events: none; background: linear-gradient(180deg, #ee713833, #ee7138b3); transition: height var(--flight) var(--glide); }
+.cut .fill.drag { transition: none; }
+.cut .stop > span:last-child { transition: color var(--flight) var(--glide); }
+.cut .knob.drag { transition: none; }
+:root { --flight: 1.6s; --glide: cubic-bezier(.65, 0, .35, 1); } /* easeInOutCubic, as the camera */
 .cut.off { opacity: .45; pointer-events: none; }
-.cut .note { font: 10.5px/1.35 var(--sans); color: var(--muted); margin-top: 6px; }
-.hud { position: absolute; left: 24px; top: 20px; right: 170px; pointer-events: none; z-index: 2; }
+.cut .note { font: 10.5px/1.35 var(--sans); color: var(--muted); }
+.hud { position: absolute; left: 24px; top: 20px; right: 200px; pointer-events: none; z-index: 2; }
 .hud > * { pointer-events: auto; }
 .eyebrow { font: 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
 h1 { font-weight: 600; font-size: 28px; letter-spacing: -.02em; margin: 6px 0 10px; color: #fff; text-shadow: 0 1px 12px #c0705a55; }
@@ -56,26 +71,64 @@ h1 { font-weight: 600; font-size: 28px; letter-spacing: -.02em; margin: 6px 0 10
 .controls .lbl { font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); margin-right: -6px; }
 .tabs { display: inline-flex; gap: 3px; padding: 3px; border-radius: 9px; background: #ffffff40; backdrop-filter: blur(6px); }
 .tabs button { border: 0; background: none; padding: 5px 11px; border-radius: 6px; color: var(--ink-2); font: 500 12px var(--sans); cursor: pointer; }
+.slider { width: 110px; accent-color: var(--orange); cursor: pointer; }
 .tabs button[aria-pressed="true"] { background: #fff6ee; color: var(--ink); box-shadow: 0 1px 2px #0001; }
-.legend { position: absolute; left: 24px; bottom: 18px; max-width: 520px; background: #fffdf8e6; border: 1px solid #0000000f; border-radius: 10px; padding: 10px 12px; font: 11px/1.5 var(--sans); color: var(--ink-2); box-shadow: 0 6px 24px #0001; }
+.legend { position: absolute; left: 24px; bottom: 18px; max-width: 600px; background: #fffdf8e6; border: 1px solid #0000000f; border-radius: 10px; padding: 10px 12px; font: 11px/1.5 var(--sans); color: var(--ink-2); box-shadow: 0 6px 24px #0001; }
 .legend b { color: var(--ink); }
 .legend .scale { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 6px; font: 11px var(--mono); }
 .legend .ramp { display: inline-block; width: 120px; height: 9px; border-radius: 2px; vertical-align: -1px; margin: 0 6px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
 .legend .sym { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 11px var(--mono); }
+.legend .hd { margin: 9px 0 3px; font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+.legend .hd .note { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); margin-left: 6px; }
+.legend .layers { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; }
+.legend .lay { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 5px; padding: 2px 4px; border-radius: 6px; cursor: pointer; font: 11px var(--mono); color: var(--ink-2); }
+.legend .lay:hover { background: #0000000a; }
+.legend .lay:focus-visible { outline: 2px solid var(--ink-2); }
+.legend .lay i { margin: 0; flex: none; }
+.legend .lay .m { color: var(--muted); }
+.legend .lay .cnt { margin-left: auto; padding-left: 6px; color: var(--muted); white-space: nowrap; }
+.legend .lay .ck { flex: none; width: 11px; height: 11px; border: 1px solid var(--ink-2); border-radius: 3px; display: inline-grid; place-items: center; font-size: 9px; line-height: 1; }
+.legend .lay[aria-pressed="true"] .ck { background: var(--ink); border-color: var(--ink); color: #fff; }
+.legend .lay[aria-pressed="true"] .ck::after { content: "✓"; }
+.legend .lay[aria-pressed="false"] { opacity: .5; }
+.legend .lay[aria-pressed="false"] span:not(.ck):not(.cnt) { text-decoration: line-through; }
+.legend .lay-sub { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 0 4px 2px 34px; font: 11px var(--mono); color: var(--muted); }
+.legend .lay-sub input { width: 110px; accent-color: #1a9e97; }
 .legend summary { cursor: pointer; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+.panel-btn { position: absolute; right: 58px; top: 18px; height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid #0000001a; background: #fffdf8cc; color: var(--ink-2); font: 500 12px var(--sans); cursor: pointer; backdrop-filter: blur(6px); }
+.panel-btn:hover, .panel-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--orange); }
 .help-btn { position: absolute; right: 18px; top: 18px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #0000001a; background: #fffdf8cc; color: var(--ink-2); font: 600 14px var(--sans); cursor: pointer; backdrop-filter: blur(6px); }
 .help-btn:hover, .help-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--orange); }
-.help { position: absolute; right: 160px; top: 18px; width: min(440px, calc(100% - 36px)); max-height: calc(100% - 90px); overflow: auto; background: #fffdf8f5; border: 1px solid #0000000f; border-radius: 12px; padding: 14px 16px; font: 12.5px/1.55 var(--sans); color: var(--ink-2); box-shadow: 0 12px 40px #0002; display: none; z-index: 4; }
+.help { position: absolute; right: 200px; top: 18px; width: min(440px, calc(100% - 36px)); max-height: calc(100% - 90px); overflow: auto; background: #fffdf8f5; border: 1px solid #0000000f; border-radius: 12px; padding: 14px 16px; font: 12.5px/1.55 var(--sans); color: var(--ink-2); box-shadow: 0 12px 40px #0002; display: none; z-index: 4; }
 .help.open { display: block; }
 .help p { margin: 0 0 9px; }
 .help b { color: var(--ink); }
+.cyc { width: min(560px, 100%); box-sizing: border-box; margin-top: 12px; padding: 10px 14px 12px; border-radius: 18px; font: 12px/1.5 var(--sans); color: var(--ink-2); display: none; }
+.cyc.on { display: block; }
+.cyc .row { display: flex; align-items: center; gap: 6px; height: 26px; }
+.cyc .k { font: 600 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); width: 44px; }
+.cyc .of { font: 12px var(--mono); min-width: 58px; text-align: center; }
+.cyc .of b { color: var(--ink); }
+.cyc .m { font: 11px var(--mono); color: var(--muted); margin-left: 6px; }
+.cyc .nav, .cyc .x { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #0000001a; background: #fffdf8cc; color: var(--ink-2); font: 600 13px/1 var(--sans); cursor: pointer; padding: 0; }
+.cyc .nav:hover, .cyc .x:hover { color: var(--ink); border-color: #c2432b; }
+.cyc .x { margin-left: auto; }
+.cyc .path { margin-top: 6px; color: #c2432b; font: 12px/1.6 var(--mono); }
+.cyc .path a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted #c2432b; }
+.cyc .path a:hover { color: #c2432b; }
 .hint { position: absolute; right: 18px; bottom: 14px; font: 11px var(--mono); color: var(--ink-2); }
-.tip { position: fixed; pointer-events: none; background: #fffdf8f2; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: 12px var(--sans); box-shadow: 0 6px 24px #0002; max-width: 340px; display: none; z-index: 5; }
+.tip { position: absolute; left: 24px; bottom: 18px; pointer-events: none; background: #fffdf8f2; border: 1px solid #0000000f; border-radius: 10px; padding: 10px 12px; font: 12px/1.5 var(--sans); box-shadow: 0 6px 24px #0001; max-width: 520px; display: none; z-index: 5; }
+.tip.on { display: block; }
+.world.hovering .legend { visibility: hidden; }
 .tip b { display: block; margin-bottom: 2px; }
 .tip .k { font: 11px var(--mono); color: var(--muted); }
 
-.panel { background: var(--paper); border-left: 1px solid #0000000d; padding: 24px 24px 40px; overflow: auto; height: 100vh; }
+.drawer { position: relative; overflow: hidden; height: 100vh; background: var(--paper); border-left: 1px solid #0000000d; }
+.drawer .close { position: absolute; right: 14px; top: 14px; z-index: 1; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer; font: 14px var(--sans); }
+.drawer .close:hover { color: var(--ink); border-color: var(--orange); }
+.panel { width: 420px; height: 100%; padding: 24px 24px 40px; overflow: auto; }
+.panel > .eyebrow { padding-right: 36px; }
 .panel h2 { font-size: 20px; margin: 4px 0 2px; letter-spacing: -.01em; }
 .panel .path { font: 12px var(--mono); color: var(--muted); word-break: break-all; }
 .btn { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 10px; font: 500 12px var(--sans); cursor: pointer; color: var(--ink); }
@@ -128,11 +181,40 @@ tr:hover td { background: #ee71380d; }
 tr.sel td { background: #ee71381c; }
 td.room { font: 500 13px var(--sans); cursor: pointer; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; margin-top: 28px; }
-@media (max-width: 1100px) { .stage { grid-template-columns: 1fr; height: auto; } .world { height: 80vh; } .panel { height: auto; } .grid2 { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .stage, .stage.drawer-open { grid-template-columns: 1fr; height: auto; } .world { height: 80vh; } .drawer { position: absolute; right: 0; top: 0; height: 80vh; width: min(420px, 100%); z-index: 6; display: none; box-shadow: -12px 0 40px #0002; } .stage.drawer-open .drawer { display: block; } .panel { width: 100%; } .grid2 { grid-template-columns: 1fr; } }
 .matrix td { padding: 0; width: 22px; height: 22px; border: 1px solid #fff; }
 .notes { color: var(--ink-2); max-width: 90ch; }
 .notes code { font: 12px var(--mono); }
 footer { font: 11px var(--mono); color: var(--muted); margin-top: 30px; }
+
+/* ---------------------------------------------------------------- liquid glass, soft (neumorphic) relief */
+:root {
+  --glass: linear-gradient(145deg, #ffffff80, #ffffff33);
+  --glass-strong: linear-gradient(145deg, #fffdf8e0, #fffdf8b3);
+  --glass-edge: transparent;
+  --glass-blur: blur(18px) saturate(170%);
+  --raise: 8px 8px 22px #8a4f4a26, -6px -6px 16px #ffffff33;
+  --press: inset 3px 3px 7px #7a4a4a2e, inset -3px -3px 7px #ffffff99;
+}
+.glass, .tabs, .legend, .cut, .help, .tip, .help-btn, .panel-btn, .drawer .close {
+  background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--raise);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+}
+.legend, .tip, .help { background: var(--glass-strong); border-radius: 18px; }
+.tabs { border-radius: 14px; padding: 4px; gap: 4px; }
+.tabs button { border-radius: 10px; transition: background .2s, box-shadow .2s, color .2s; }
+.tabs button:hover { color: var(--ink); background: #ffffff33; }
+.tabs button[aria-pressed="true"] { background: #ffffff66; box-shadow: var(--press); color: var(--ink); }
+.help-btn:hover, .panel-btn:hover { color: var(--ink); border-color: var(--glass-edge); background: #ffffff8c; }
+.help-btn[aria-expanded="true"], .panel-btn[aria-expanded="true"] { box-shadow: var(--press); color: var(--ink); border-color: var(--glass-edge); }
+.drawer { background: linear-gradient(160deg, #fffdf8d9, #f7f5efbf); backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%); border-left: 0; box-shadow: -12px 0 40px #8a4f4a1f; }
+.drawer .close:hover { border-color: var(--glass-edge); box-shadow: var(--press); }
+.panel .btn { background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: 4px 4px 10px #8a4f4a1f, -3px -3px 8px #ffffff80; border-radius: 10px; }
+.panel .btn:hover { box-shadow: var(--press); border-color: var(--glass-edge); }
+/* the platforms slider: a glass groove, a glass knob */
+.slider { -webkit-appearance: none; appearance: none; height: 10px; border-radius: 5px; background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--press); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ffffffe6, #ffd2bccc 45%, #ee7138e6); box-shadow: 0 3px 8px #c2432b59, inset 0 1px 1px #ffffffcc; }
+.slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ffffffe6, #ffd2bccc 45%, #ee7138e6); box-shadow: 0 3px 8px #c2432b59; }
 </style>
 </head>
 <body>
@@ -148,25 +230,33 @@ footer { font: 11px var(--mono); color: var(--muted); margin-top: 30px; }
         <span class="grp"><span class="lbl">Form</span><div class="tabs" id="form-tabs"><button data-f="pits" aria-pressed="true" title="rooms as pits below the platform">Pits</button><button data-f="buildings" title="rooms as buildings on the platform, every link a pipe">Buildings</button></div></span>
         <span class="grp"><span class="lbl">View</span><div class="tabs" id="view-tabs"><button data-v="top">Top</button><button data-v="axo" aria-pressed="true">Axonometric</button><button data-v="persp">Perspective</button><button data-v="front">Front</button></div></span>
         <span class="grp"><span class="lbl">Strata</span><div class="tabs" id="color-tabs"><button data-c="lang" aria-pressed="true">Language</button><button data-c="folder">Folder</button><button data-c="churn">Recent changes</button><button data-c="dup">Duplication</button><button data-c="cx">Complexity</button></div></span>
+        <span class="grp"><span class="lbl">Platforms</span><input type="range" class="slider" id="slab-op" min="0.1" max="1" step="0.05" value="0.95" aria-label="Platform opacity" title="how solid the platforms are: lower to see through them"></span>
+        <span class="grp" id="cyc-grp" style="display:none"><span class="lbl">Cycles</span><div class="tabs"><button id="cyc-btn" aria-pressed="false" aria-controls="cyc" title="browse the dependency cycles, one loop at a time"></button></div></span>
       </div>
+      <div class="cyc glass" id="cyc" role="dialog" aria-label="Dependency cycles"></div>
     </div>
     <div class="legend" id="legend"></div>
-    <div class="cut" id="cut" role="slider" aria-label="Cross-section: the tier the cut is at" tabindex="0"><div class="ttl">Cross-section</div><div class="track" id="cut-track"></div><div class="note" id="cut-note"></div></div>
+    <div class="cut glass" id="cut" role="slider" aria-label="Cross-section: the tier the cut is at" tabindex="0"><div class="ttl">Cross-section</div><div class="lever" id="cut-lever"><div class="rod"></div><div class="fill" id="cut-fill"></div><div class="stops" id="cut-track"></div><div class="knob" id="cut-knob"></div></div><div class="note" id="cut-note"></div></div>
+    <button class="panel-btn" id="panel-btn" aria-expanded="false" aria-controls="drawer" title="Overview and the selected room's numbers">Overview</button>
     <button class="help-btn" id="help-btn" aria-expanded="false" aria-controls="help" title="How to read the map">?</button>
     <div class="help" id="help" role="dialog" aria-label="How to read the map">
       <p><b>Platforms</b> are the architecture's tiers, top to bottom: presentation, application, domain, data, integration. Each file is sorted into one by what its code uses (UI, HTTP or a command line, nothing but logic, storage, another program's API); where the code shows nothing, its path decides; <code>[tiers]</code> in the config overrides both. A platform's size comes in steps and grows with the files on it. Its rooms stand on the plots of a street grid, the same on every platform, near the rooms they work with.</p>
       <p><b>Rooms</b> are openings in a platform. <b>By dependencies</b>: files of one tier that depend on each other and change together, whatever folder they are in. <b>By folders</b>: the folders the code is filed in, a big folder split into its sub-folders; the plots of a component's rooms are tinted. A component sits near the same spot on every platform and in both views. Switch between them and watch the files move: a folder that is one thing moves as a block, a folder that is several things scatters.</p>
       <p><b>Folders vs rooms</b> (the panel): how far the two agree, folders split across several rooms, rooms that gather several folders, and files whose dependencies live in another folder. Colour the strata by <b>Folder</b> to see it on the map: one colour per component, a shade per sub-folder.</p>
       <p><b>Strata</b>: below each opening hangs a pit, as deep as the room's code. Every band on the pit's walls is one file, as thick as its share of the room's lines, the biggest on top; it darkens with depth. Its colour is chosen above (language, recent changes, duplication, complexity).</p>
-      <p><b>Form</b>: as <b>buildings</b>, each room stands on its platform instead, as high as its pit would be deep; a floor is a file, the biggest at the bottom, and every dependency is a <b>pipe</b>, in the streets of a platform, each in its own lane, and down onto the roofs between platforms. The marks below are on the roofs.</p>
-      <p><b>Corridors</b> on a platform, <b>tubes</b> between platforms carry the dependencies between rooms, wider for more; red where two rooms depend on each other, dashed lavender where they only change together.</p>
-      <p>On a room's floor: <b>pins</b> are magic values, <b>hatching</b> duplicated code, <b>dark discs</b> swallowed errors, an <b>orange cone</b> a layer violation; a <b>dashed red rim</b> a dependency cycle; warm glass a hotspot. <b>Orange arcs</b> tie rooms that hold clones of each other.</p>
-      <p><b>Cross-section</b> (right): cut the stack at a tier. The tiers above it are cut away, that tier is solid and labelled, the ones below are ghosted. Alt + scroll moves the cut.</p>
+      <p><b>Form</b>: as <b>buildings</b>, each room stands on its platform instead, as high as its pit would be deep; a floor is a file, the biggest at the bottom, and every dependency is a <b>pipe</b>, in the streets of a platform, each in its own lane, and down onto the roofs between platforms, across each gap just over the roofs below; a pipe that passes a platform goes down beside it or through a hole in it, never through a building. The marks below are on the roofs.</p>
+      <p><b>Corridors</b> on a platform, <b>tubes</b> between platforms carry the dependencies between rooms, wider for more; red where two rooms depend on each other, dashed lavender where they only change together. On a one-way dependency <b>yellow beads</b> run from the room that is used to the room that uses it (the dependency to its dependent, the way its code is supplied and a change spreads); a mutual one has none.</p>
+      <p>On a room's floor: <b>pins</b> are magic values, <b>hatching</b> a lot of copied code (50 lines or more, and at least 8% of the room), <b>dark discs</b> swallowed errors, an <b>orange cone</b> a layer violation; a <b>dashed red rim</b> a dependency cycle (<b>Cycles</b>, by the tabs, browses them one loop at a time: the loop turns red, <b>red beads</b> running round it; a cycle's loops are a few that together take in all its rooms, each bringing in a room the ones before it did not, the strongest first); warm glass a hotspot. <b>Thin teal arcs</b> tie the floors of two files that hold copies of the same code (in pits: their bands, under the platform), thicker for more shared lines; point at one to see the files and lines. A clone is a run of about 60 tokens (5 lines or more) found elsewhere with the same names; only numbers and strings may differ.</p>
+      <p><b>Legend</b> (bottom left): click a row to show or hide that layer of the map; the choice is kept for your next visit.</p>
+      <p><b>Cross-section</b> (right): cut the stack at a tier. The tiers above it are cut away, that tier is solid, the ones below are ghosted. Alt + scroll moves the cut.</p>
+      <p><b>Platforms</b> (the slider by the tabs): how solid the slabs are. Lower it to see the buildings and pipes under a platform.</p>
+      <p><b>Names</b> are written along the top of a building's facades, or on the floor of a pit; zoom in when they are too small to show. The panel on the right (<b>Overview</b>, top right) opens when a room is clicked; Esc closes it. The hovered room's numbers show in the bottom-left corner.</p>
       <p>Hover a room for its numbers, click it for its files and findings, double-click it for its class diagram. The metrics table and the coupling matrix are below the map.</p>
     </div>
     <div class="hint" id="hint"></div>
+    <div class="tip" id="tip"></div>
   </div>
-  <aside class="panel" id="panel"></aside>
+  <aside class="drawer" id="drawer"><button class="close" id="drawer-close" title="Close (Esc)" aria-label="Close the panel">✕</button><div class="panel" id="panel"></div></aside>
 </div>
 <section class="below" id="metrics-section">
   <h3>Metrics per room</h3>
@@ -186,7 +276,6 @@ footer { font: 11px var(--mono); color: var(--muted); margin-top: 30px; }
   <footer id="footer"></footer>
 </section>
 <div class="modal" id="modal"><div class="box"><div class="bar"><h3 id="m-title"></h3><span class="path" id="m-path"></span><div class="zoom" id="m-zoom"></div><button class="btn" id="m-close">Close ✕</button></div><div class="body" id="m-body"></div></div></div>
-<div class="tip" id="tip"></div>
 <script>/*__VENDOR__*/</script>
 <script>
 const DATA = /*__DATA__*/null;
@@ -232,7 +321,7 @@ const warm = (t) => {
 };
 const SCALES = {
   churn: { of: (f) => f.recent / 12, label: "commits touching the file in the last 30 days", lo: "0", hi: "12 or more" },
-  dup: { of: (f) => f.dup / 0.25, label: "share of the file inside a run of ≥ 60 tokens found elsewhere too", lo: "0%", hi: "25% or more" },
+  dup: { of: (f) => f.dup / 0.25, label: "share of the file's lines copied elsewhere too (same code, numbers and strings aside)", lo: "0%", hi: "25% or more" },
   cx: { of: (f) => f.cx_max / 40, label: "cyclomatic complexity of the file's most complex function", lo: "1", hi: "40 or more" },
 };
 // folders: a hue per component (the biggest first), a shade per sub-folder of it
@@ -263,7 +352,7 @@ const maxLoc = Math.max(...ALL_ROOMS.map((r) => r.loc));
 const depthOf = (loc) => 1.5 + 14 * Math.sqrt(loc / maxLoc);
 const SLAB = 0.6;
 const PLATFORM = Object.fromEntries(Object.entries(DATA.platforms).map(([t, p]) => [t, { X0: p.x, X1: p.x + p.side, Y0: p.y, Y1: p.y + p.side }]));
-const GAP = depthOf(maxLoc) + 9;
+const GAP = depthOf(maxLoc) + 14; // the free height over the tallest building: room for the pipes crossing between tiers
 function offset(tier) {
   return new THREE.Vector3(0, -TIER_IX[tier] * GAP, 0);
 }
@@ -316,6 +405,16 @@ scene.add(new THREE.HemisphereLight(0xfff6ee, 0x6a5f78, 0.95));
 const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(-40, 80, 30); scene.add(sun);
 let root = null, content = null, camera = null, controls = null;
 const pickables = [], labelEls = [], linkObjs = [], standing = [];
+// the legend's layers, each shown or hidden (kept between visits); LAYERED: the marks on rooms, by layer
+const LAYERS = ["deps", "cochange", "beads", "clones", "names", "magic", "dup", "swallowed", "violation", "cycle", "hotspot"];
+const REBUILD = new Set(["cycle", "hotspot"]); // baked into the rooms' geometry: shown or hidden by building again
+const SHOW = Object.fromEntries(LAYERS.map((k) => [k, true]));
+try { Object.assign(SHOW, JSON.parse(localStorage.getItem("codemap.layers") || "{}")); } catch (e) { /* private mode: defaults */ }
+const LAYERED = [];
+let CLONE_MIN = +(localStorage.getItem("codemap.cloneMin") || 20); // the fewest lines in common an arc is drawn for
+const FLOOR_AT = {}; // a file's floor (or band in a pit): its room and the height of its middle over the platform
+const CLONE_HITS = []; // the arcs' wide invisible tubes, for pointing at them
+const tag = (o, k) => { LAYERED.push([o, k]); return o; };
 
 function ribbon(path2d, tier, h, width, color, opacity, dashed) {
   const pts = path2d.map(([x, y]) => at(tier, x, y, h));
@@ -363,25 +462,103 @@ const hatchTex = (() => {
 const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const hashStr = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+// the platforms' opacity, from the slider: lower it to see the pipes and buildings under a platform. Below 0.9 a slab
+// no longer hides what is drawn after it
+let slabOpacity = 0.95;
+const slabs = [];
+function setSlabOpacity(v) {
+  slabOpacity = v;
+  for (const mt of slabs) { mt.userData.o0 = v; mt.userData.dw0 = v > 0.9; }
+  applyFades();
+}
+$("#slab-op").addEventListener("input", (e) => setSlabOpacity(+e.target.value));
+$("#cyc-btn").addEventListener("click", () => openCycles(!CYC.open));
+$("#cyc").addEventListener("click", (e) => {
+  const b = e.target.closest("button, a[data-room]");
+  if (!b) return;
+  e.preventDefault();
+  if (b.dataset.d) stepCycle(b.dataset.d);
+  else if (b.classList.contains("x")) openCycles(false);
+  else if (b.dataset.room) go(b.dataset.room);
+});
+// Tiers fade in and out as the cut moves, over the camera's flight: every tier is built, cut away (0), ghosted
+// (GHOST) or full (1), and its fade eases to the new value. A link between rooms fades with the tiers it joins
+// (gone when either is gone, ghosted when both are). A material's opacity: its own (o0) times its fade times, for a
+// link, the hover's dimming
+const TIER_GROUP = {}, TF = {};
+let fadeAnim = null;
+const tierTarget = (t) => ({ full: 1, ghost: GHOST, hidden: 0 })[visOf(t)];
+const linkFade = (fa, fb) => Math.min(Math.max(fa, fb), Math.min(fa, fb) / GHOST, 1);
+function remember(o) { // a material's own opacity, transparency and depth writing, before any fade
+  o.traverse((x) => { const m = x.material; if (!m || m.userData.o0 !== undefined) return; m.userData.o0 = m.opacity ?? 1; m.userData.t0 = m.transparent; m.userData.dw0 = m.depthWrite; });
+}
+function setFade(m, f) {
+  const u = m.userData, see = u.t0 || f < 0.999;
+  m.opacity = u.o0 * f;
+  if (m.transparent !== see) { m.transparent = see; m.needsUpdate = true; }
+  m.depthWrite = f < 0.999 ? false : u.dw0;
+}
+function applyFades() {
+  lightLoop();
+  for (const [t, g] of Object.entries(TIER_GROUP)) {
+    const f = TF[t] ?? 1;
+    g.visible = f > 0.003;
+    if (g.visible) g.traverse((o) => { if (o.material) setFade(o.material, f); });
+  }
+  for (const l of linkObjs) {
+    const lit = LOOP.links.has(l), f = linkFade(TF[ROOMS[l.a].tier] ?? 1, TF[ROOMS[l.b].tier] ?? 1), dim = lit ? 1 : hovered ? (l.a !== hovered && l.b !== hovered ? 0.1 : 1) : LOOP.links.size ? 0.25 : 1;
+    const big = l.kind !== "clones" || l.n >= CLONE_MIN;
+    for (const o of l.objs) {
+      o.visible = big && SHOW[l.kind] && (!o.userData.bead || (SHOW.beads && !lit)) && f > 0.003; setFade(o.material, f * dim);
+      if (o.userData.paint !== undefined) o.material.color.set(lit ? CYCLE_RED : o.userData.paint);
+    }
+  }
+  for (const o of LOOP.objs) { const l = o.userData.loop; o.visible = linkFade(TF[ROOMS[l.a].tier] ?? 1, TF[ROOMS[l.b].tier] ?? 1) > 0.003; }
+  for (const [o, k] of LAYERED) o.visible = SHOW[k];
+  needs = true;
+}
+function startFades() { // from the fades shown now to those the cut asks for
+  const to = Object.fromEntries(TIERS.map((t) => [t.id, tierTarget(t.id)]));
+  if (STILL || TIERS.every((t) => (TF[t.id] ?? to[t.id]) === to[t.id])) { Object.assign(TF, to); fadeAnim = null; return applyFades(); }
+  fadeAnim = { from: Object.fromEntries(TIERS.map((t) => [t.id, TF[t.id] ?? to[t.id]])), to, start: performance.now() };
+}
+function stepFades() {
+  const u = Math.min(1, (performance.now() - fadeAnim.start) / FLIGHT), e = easeFlight(u);
+  for (const t of TIERS) TF[t.id] = fadeAnim.from[t.id] + (fadeAnim.to[t.id] - fadeAnim.from[t.id]) * e;
+  if (u >= 1) fadeAnim = null;
+  applyFades();
+}
 function fade(group, k) {
   group.traverse((o) => { if (!o.material) return; o.material.transparent = true; o.material.opacity = (o.material.opacity ?? 1) * k; o.material.depthWrite = false; });
 }
 function build() {
   if (root) { scene.remove(root); root.traverse((o) => { o.geometry && o.geometry.dispose(); }); }
   root = new THREE.Group(); scene.add(root);
-  pickables.length = 0; linkObjs.length = 0; standing.length = 0;
+  pickables.length = 0; linkObjs.length = 0; LAYERED.length = 0; CLONE_HITS.length = 0;
+  for (const k in FLOOR_AT) delete FLOOR_AT[k]; standing.length = 0; FLOWS.length = 0; slabs.length = 0;
+  LOOP.key = null; LOOP.objs = []; LOOP.links = new Set(); // the old loop went with the old root
+  for (const k in HOLES) delete HOLES[k]; for (const k in SLAB_MESH) delete SLAB_MESH[k];
   $("#labels").innerHTML = ""; labelEls.length = 0;
-  for (const t of TIERS) {
-    const v = visOf(t.id);
-    if (v === "hidden") continue;
-    content = new THREE.Group(); root.add(content);
+  for (const k in TIER_GROUP) delete TIER_GROUP[k];
+  for (const t of TIERS) { // every tier, also those cut away: they fade (applyFades)
+    content = TIER_GROUP[t.id] = new THREE.Group(); root.add(content);
     platform(t);
     if (grouping === "folder") wings(t);
     for (const rid of IDS.filter((r) => ROOMS[r].tier === t.id)) room(rid);
-    if (v === "ghost") fade(content, GHOST);
   }
   content = new THREE.Group(); root.add(content);
-  if (!hidePits) { links(); threads(); }
+  if (!hidePits) { links(); threads(); cutHoles(); }
+  remember(root);
+  for (const t of TIERS) TF[t.id] ??= tierTarget(t.id);
+  if (!fadeAnim) for (const t of TIERS) TF[t.id] = tierTarget(t.id); // no fade under way: as the cut is
+  if (!hidePits) { // the cycles' loops, along the pipes just drawn; back to the first when the rooms are other rooms
+    if (CYC.view !== grouping) { CYC.view = grouping; CYC.g = 0; CYC.l = 0; }
+    CYC.groups = cycleLoops();
+    if (CYC.g >= CYC.groups.length) { CYC.g = 0; CYC.l = 0; }
+    if (CYC.groups.length && CYC.l >= CYC.groups[CYC.g].loops.length) CYC.l = 0;
+  } else CYC.groups = [];
+  cycleCard();
+  applyFades();
 }
 
 // by folders: the plots of a component's rooms, tinted in the component's colour
@@ -430,18 +607,54 @@ function lettering(t) { // drawn after the slabs, which hide it where they stand
   return m;
 }
 
-function platform(t) {
-  const { X0, X1, Y0, Y1 } = PLATFORM[t.id];
+// a platform's slab: the openings of its pits, and a round hole where a pipe goes through it ({ x, y, r })
+function slabGeometry(t, holes = []) {
+  const { X0, X1, Y0, Y1 } = PLATFORM[t];
   const shape = new THREE.Shape([new THREE.Vector2(X0, -Y0), new THREE.Vector2(X1, -Y0), new THREE.Vector2(X1, -Y1), new THREE.Vector2(X0, -Y1)]);
-  if (form === "pits") for (const rid of IDS.filter((r) => ROOMS[r].tier === t.id)) {
+  if (form === "pits") for (const rid of IDS.filter((r) => ROOMS[r].tier === t)) {
     const r = ROOMS[rid];
     shape.holes.push(new THREE.Path([new THREE.Vector2(r.x, -r.y), new THREE.Vector2(r.x, -r.y - r.h), new THREE.Vector2(r.x + r.w, -r.y - r.h), new THREE.Vector2(r.x + r.w, -r.y)]));
   }
-  const g = new THREE.ExtrudeGeometry(shape, { depth: SLAB, bevelEnabled: false });
+  for (const h of holes) shape.holes.push(new THREE.Path().absarc(h.x, -h.y, h.r, 0, 2 * Math.PI, true));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: SLAB, bevelEnabled: false, curveSegments: 20 });
   g.rotateX(-Math.PI / 2); g.translate(0, -SLAB, 0);
+  return g;
+}
+// where pipes go through a platform, per tier; holes that would touch are made one
+const HOLES = {}, SLAB_MESH = {}, HOLE = 0.8; // HOLE: how much wider than its pipe a hole is
+function hole(t, x, y, r) {
+  const P = PLATFORM[t];
+  if (!(x - r > P.X0 + 0.3 && x + r < P.X1 - 0.3 && y - r > P.Y0 + 0.3 && y + r < P.Y1 - 0.3)) return; // beside the platform, or at its edge
+  (HOLES[t] ||= []).push({ x, y, r });
+}
+function cutHoles() {
+  for (const [t, hs] of Object.entries(HOLES)) {
+    const m = SLAB_MESH[t];
+    if (!m) continue;
+    for (let merged = true; merged;) { // two that touch become one round hole around both
+      merged = false;
+      for (let i = 0; i < hs.length && !merged; i++) for (let j = i + 1; j < hs.length && !merged; j++) {
+        const a = hs[i], b = hs[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < a.r + b.r + 0.15) { const r = (d + a.r + b.r) / 2, k = d ? (r - a.r) / d : 0; hs.splice(j, 1); hs[i] = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, r }; merged = true; }
+      }
+    }
+    // a merged hole that would reach the edge or a pit's opening is left out (the slab would not triangulate)
+    const P = PLATFORM[t], ok = (h) => h.x - h.r > P.X0 + 0.3 && h.x + h.r < P.X1 - 0.3 && h.y - h.r > P.Y0 + 0.3 && h.y + h.r < P.Y1 - 0.3
+      && !(form === "pits" && IDS.some((rid) => { const r = ROOMS[rid]; return r.tier === t && h.x + h.r > r.x - 0.1 && h.x - h.r < r.x + r.w + 0.1 && h.y + h.r > r.y - 0.1 && h.y - h.r < r.y + r.h + 0.1; }));
+    const kept = hs.filter(ok);
+    m.geometry.dispose(); m.geometry = slabGeometry(t, kept);
+    for (const h of kept) { // a dark rim round the hole, so it reads as one from any side
+      const rim = new THREE.Mesh(new THREE.RingGeometry(h.r, h.r + 0.18, 40), new THREE.MeshBasicMaterial({ color: "#5d5660", side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+      rim.rotation.x = -Math.PI / 2; rim.position.copy(at(t, h.x, h.y, 0.02)); (TIER_GROUP[t] || content).add(rim);
+    }
+  }
+}
+function platform(t) {
+  const { X0, X1, Y0, Y1 } = PLATFORM[t.id];
+  const g = slabGeometry(t.id);
   const o = offset(t.id);
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: SLAB_COLOR, transparent: true, opacity: 0.96 }));
-  m.position.copy(o); content.add(m);
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: SLAB_COLOR, transparent: true, opacity: slabOpacity, depthWrite: slabOpacity > 0.9 }));
+  m.position.copy(o); content.add(m); slabs.push(m.material); SLAB_MESH[t.id] = m;
   // the tier shows as a band along the slab's edge, standing proud of the slab on every side (no face shared
   // with it, so nothing flickers)
   const edge = new THREE.MeshLambertMaterial({ color: TIER_COLOR[t.id] });
@@ -479,6 +692,7 @@ function room(rid) {
   const dark = col("#3b3644");
   for (const { f, h } of bands) {
     const za = z, zb = z - h, c = col(stratumColor(f)).lerp(dark, Math.min(0.55, -za / 30));
+    for (const p of f.rest ? rest.map((q) => q.path) : [f.path]) FLOOR_AT[p] = { rid, z: za - h / 2 };
     quad([x0, za, y0], [x1, za, y0], [x1, zb, y0], [x0, zb, y0], c.clone().multiplyScalar(0.92));
     quad([x0, za, y1], [x1, za, y1], [x1, zb, y1], [x0, zb, y1], c.clone().multiplyScalar(1.0));
     quad([x0, za, y0], [x0, za, y1], [x0, zb, y1], [x0, zb, y0], c.clone().multiplyScalar(0.8));
@@ -501,12 +715,14 @@ function building(rid, files, total) {
   const r = ROOMS[rid], H = depthOf(r.loc), o = offset(r.tier), x0 = r.x, y0 = r.y, x1 = r.x + r.w, y1 = r.y + r.h;
   const shown = files.slice(0, 24), rest = files.slice(24), restLoc = rest.reduce((s, f) => s + f.loc, 0);
   const floors = shown.map((f) => ({ f, h: H * f.loc / total }));
-  if (rest.length) floors.push({ f: { rest: true }, h: H * restLoc / total });
-  const pos = [], colr = [], seams = [], plan = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+  if (rest.length) floors.push({ f: { rest: true, path: `${rest.length} smaller files`, loc: restLoc }, h: H * restLoc / total });
+  const pos = [], colr = [], seams = [], spans = [], plan = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
   const quad = (a, b, c, e, color) => { for (const p of [a, b, c, a, c, e]) { pos.push(...p); colr.push(color.r, color.g, color.b); } };
   let z = 0;
   floors.forEach(({ f, h }, i) => {
     const za = z, zb = z + h, c = col(stratumColor(f));
+    for (const p of f.rest ? rest.map((q) => q.path) : [f.path]) FLOOR_AT[p] = { rid, z: za + h / 2 };
+    spans.push({ f, za, zb });
     quad([x0, za, y1], [x1, za, y1], [x1, zb, y1], [x0, zb, y1], c);
     quad([x1, za, y1], [x1, za, y0], [x1, zb, y0], [x1, zb, y1], c.clone().multiplyScalar(0.84));
     quad([x1, za, y0], [x0, za, y0], [x0, zb, y0], [x1, zb, y0], c.clone().multiplyScalar(0.72));
@@ -519,45 +735,111 @@ function building(rid, files, total) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(colr, 3));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-  m.position.copy(o); m.userData.rid = rid; content.add(m); pickables.push(m);
+  m.position.copy(o); m.userData.rid = rid; m.userData.floors = spans; m.userData.box = [x0, y0, x1, y1]; content.add(m); pickables.push(m);
   const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seams), new THREE.LineBasicMaterial({ color: "#3b3644", transparent: true, opacity: 0.4 }));
   lines.position.copy(o); content.add(lines);
   marks(rid, H);
 }
-const heat = (r) => Math.min(0.6, r.hotspot / Math.max(...IDS.map((i) => ROOMS[i].hotspot || 0.01)));
+const heat = (r) => !SHOW.hotspot ? 0 : Math.min(0.6, r.hotspot / Math.max(...IDS.map((i) => ROOMS[i].hotspot || 0.01)));
 
 // what a room's floor (or a building's roof, at height H) says about it: hatching for duplication, the rim, pins,
 // discs, the cone, its name
 function marks(rid, H) {
   const r = ROOMS[rid], t = r.tier, x0 = r.x, y0 = r.y, x1 = r.x + r.w, y1 = r.y + r.h;
-  if (r.dup > 0.01) {
+  if (r.dup_lines >= 50 && r.dup >= 0.08) { // only substantial copying: a few shared lines in a big room is no smell
     const tex = hatchTex.clone(); tex.needsUpdate = true; tex.repeat.set(r.w / 2, r.h / 2);
-    const hm = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: Math.min(H ? 0.5 : 0.9, r.dup / 0.08), depthWrite: false }));
-    hm.rotation.x = -Math.PI / 2; hm.position.copy(at(t, r.x + r.w / 2, r.y + r.h / 2, H + 0.04)); content.add(hm);
+    const hm = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: Math.min(H ? 0.5 : 0.9, 0.25 + (r.dup - 0.08) / 0.3), depthWrite: false }));
+    hm.rotation.x = -Math.PI / 2; hm.position.copy(at(t, r.x + r.w / 2, r.y + r.h / 2, H + 0.04)); content.add(tag(hm, "dup"));
   }
   // the rim: dashed red when the room is in a dependency cycle
   const rim = new THREE.Line(new THREE.BufferGeometry().setFromPoints([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(([x, y]) => at(t, x, y, H + 0.05))),
-    r.cycle != null ? new THREE.LineDashedMaterial({ color: "#c2432b", dashSize: 0.6, gapSize: 0.35 }) : new THREE.LineBasicMaterial({ color: "#8d857f" }));
+    r.cycle != null && SHOW.cycle ? new THREE.LineDashedMaterial({ color: "#c2432b", dashSize: 0.6, gapSize: 0.35 }) : new THREE.LineBasicMaterial({ color: "#8d857f" }));
   rim.computeLineDistances(); content.add(rim);
-  // magic values: pins; swallowed errors: dark discs; a layer violation: an orange cone
+  // magic values: pins; swallowed errors: dark discs; a layer violation: a traffic cone
   const rand = rnd(hashStr(rid) % 2147483646 + 1);
   const pinMat = new THREE.MeshLambertMaterial({ color: "#c2432b" }), stemMat = new THREE.LineBasicMaterial({ color: "#5d5660" });
   for (let i = 0; i < Math.min(14, Math.round(r.magic_kloc / 10)); i++) {
     const px = x0 + 0.5 + rand() * (r.w - 1), py = y0 + 0.5 + rand() * (r.h - 1);
-    content.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([at(t, px, py, H + 0.05), at(t, px, py, H + 1.0)]), stemMat));
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), pinMat); s.position.copy(at(t, px, py, H + 1.0)); content.add(s);
+    content.add(tag(new THREE.Line(new THREE.BufferGeometry().setFromPoints([at(t, px, py, H + 0.05), at(t, px, py, H + 1.0)]), stemMat), "magic"));
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), pinMat); s.position.copy(at(t, px, py, H + 1.0)); content.add(tag(s, "magic"));
   }
   for (let i = 0; i < Math.min(10, r.swallowed_n); i++) {
     const disc = new THREE.Mesh(new THREE.CircleGeometry(0.3, 16), new THREE.MeshBasicMaterial({ color: "#37353d", transparent: true, opacity: 0.75, depthWrite: false }));
-    disc.rotation.x = -Math.PI / 2; disc.position.copy(at(t, x0 + 0.5 + rand() * (r.w - 1), y0 + 0.5 + rand() * (r.h - 1), H + 0.06)); content.add(disc);
+    disc.rotation.x = -Math.PI / 2; disc.position.copy(at(t, x0 + 0.5 + rand() * (r.w - 1), y0 + 0.5 + rand() * (r.h - 1), H + 0.06)); content.add(tag(disc, "swallowed"));
   }
-  if (r.violations_n) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 12), new THREE.MeshLambertMaterial({ color: "#ee7138" }));
-    cone.position.copy(at(t, x1 - 0.6, y0 + 0.6, H + 0.5)); content.add(cone);
+  if (r.violations_n) content.add(tag(trafficCone(at(t, x1 - 0.6, y0 + 0.6, H + 0.02)), "violation"));
+  // its name: on a building, along the top of each facade (seen only from outside, so never mirrored); in a pit,
+  // flat on the floor of the opening
+  const put = (L, pos) => { if (!L) return; L.mesh.position.copy(pos); content.add(L.mesh); labelEls.push({ flat: L.mesh, h: L.h, p: L.mesh.position, rid }); };
+  if (form === "buildings") {
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, out = 0.03;
+    for (const [w, x, y, turn] of [[r.w, cx, y1 + out, 0], [r.h, x1 + out, cy, Math.PI / 2], [r.w, cx, y0 - out, Math.PI], [r.h, x0 - out, cy, -Math.PI / 2]]) {
+      const L = nameOn(rid, w - 0.5, Math.max(0.3, H * 0.45));
+      if (!L) continue;
+      L.mesh.rotation.set(0, turn, 0);
+      put(L, at(t, x, y, H - 0.15 - L.h * L.lines / 2));
+    }
+  } else {
+    const L = nameOn(rid, r.w - 0.6, r.h - 0.6, true);
+    if (L) { L.mesh.rotation.set(-Math.PI / 2, 0, L.turn ? Math.PI / 2 : 0); put(L, at(t, r.x + r.w / 2, r.y + r.h / 2, 0.08)); }
   }
-  const lab = document.createElement("div"); lab.className = "room";
-  lab.innerHTML = `${esc(r.name)}<small>${r.files.length} files · ${fmt(r.loc)} loc</small>`;
-  $("#labels").appendChild(lab); labelEls.push({ el: lab, p: at(t, r.x + r.w / 2, r.y + r.h / 2, H + 0.3), rid, rank: r.loc, quiet: !labelled(t) });
+}
+// a layer violation: a traffic cone standing on the roof (or the pit's floor): a square base, an orange cone, two
+// white reflective bands
+const CONE = { orange: new THREE.MeshLambertMaterial({ color: "#ee7138" }), white: new THREE.MeshLambertMaterial({ color: "#f7f4ee" }) };
+function trafficCone(pos) {
+  const g = new THREE.Group(), base = 0.07, h = 0.95, rb = 0.3, rt = 0.05, rAt = (y) => rb + (rt - rb) * (y / h);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.78, base, 0.78), CONE.orange); foot.position.y = base / 2; g.add(foot);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 20), CONE.orange); body.position.y = base + h / 2; g.add(body);
+  for (const [a, b] of [[0.3, 0.45], [0.58, 0.68]]) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(rAt(b * h) + 0.01, rAt(a * h) + 0.01, (b - a) * h, 20), CONE.white);
+    band.position.y = base + ((a + b) / 2) * h; g.add(band);
+  }
+  g.position.copy(pos);
+  return g;
+}
+// a room's name as a texture, on one line or on two (split at a " + ", " · " or "/" near the middle); ratio: its
+// width over its height
+const NAMES = {};
+// on a building's facade: white capitals, spaced like the tiers' names; on a pit's floor: dark letters with a halo
+function nameTex(text) {
+  const facade = form === "buildings", key = (facade ? "F:" : "P:") + text;
+  if (NAMES[key]) return NAMES[key];
+  const lines = (facade ? text.toUpperCase() : text).split("\n"), c = document.createElement("canvas"), x = c.getContext("2d"), px = 96, lh = px * 1.15, pad = 14;
+  const font = () => { x.font = `600 ${px}px Inter, system-ui, "Segoe UI", Arial, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round"; if (facade) x.letterSpacing = "5px"; };
+  font(); c.width = Math.ceil(Math.max(...lines.map((l) => x.measureText(l).width))) + 2 * pad; c.height = Math.ceil(lines.length * lh) + 2 * pad;
+  font(); x.lineWidth = 16; x.strokeStyle = "#fbf8f3e6"; x.fillStyle = facade ? "#ffffff" : "#303038";
+  lines.forEach((l, i) => { const y = pad + (i + 0.5) * lh; if (!facade) x.strokeText(l, c.width / 2, y); x.fillText(l, c.width / 2, y); });
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return (NAMES[key] = { tex, ratio: c.width / c.height, lines: lines.length });
+}
+function splits(name) { // the name on one line, and on two where it has a place to break
+  const out = [name], cuts = [...name.matchAll(/ \+ | · |\//g)];
+  if (cuts.length) {
+    const m = cuts.sort((a, b) => Math.abs(a.index - name.length / 2) - Math.abs(b.index - name.length / 2))[0];
+    const slash = m[0] === "/"; // "a/b" breaks as "a/" and "b"; "a + b" as "a" and "+ b"
+    out.push(name.slice(0, m.index) + (slash ? "/" : "") + "\n" + (slash ? "" : m[0].trim() + " ") + name.slice(m.index + m[0].length));
+  }
+  return out;
+}
+// the biggest lettering that fits a w by d area, no taller than the tiers' names; turnable: it may run along d
+// instead, when that is clearly bigger. h: the height of one line
+function nameOn(rid, w, d, turnable) {
+  if (w <= 0 || d <= 0) return null;
+  const cap = letterHeight() * 0.8 / 0.73; // the texture's height per line, so capitals stay below the tiers' names
+  let best = null;
+  for (const text of splits(ROOMS[rid].name)) {
+    const T = nameTex(text), max = cap * T.lines;
+    for (const turn of turnable ? [0, 1] : [0]) {
+      const [W, D] = turn ? [d, w] : [w, d], h = Math.min(max, W / T.ratio, D);
+      const score = h / T.lines * (turn ? 0.8 : 1);
+      if (!best || score > best.score) best = { T, h, turn, score };
+    }
+  }
+  const { T, h, turn } = best;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(h * T.ratio, h), new THREE.MeshBasicMaterial({ map: T.tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  mesh.renderOrder = 2;
+  return { mesh, h: h / T.lines, lines: T.lines, turn };
 }
 
 function pairsOf() {
@@ -565,15 +847,129 @@ function pairsOf() {
   for (const l of V.links) {
     if (!(l.refs + l.cochange > 0) || !ROOMS[l.a] || !ROOMS[l.b]) continue;
     const k = [l.a, l.b].sort().join("|");
-    const p = pairs.get(k) || { a: [l.a, l.b].sort()[0], b: [l.a, l.b].sort()[1], refs: 0, co: 0, ab: false, ba: false };
+    const p = pairs.get(k) || { a: [l.a, l.b].sort()[0], b: [l.a, l.b].sort()[1], refs: 0, co: 0, ab: false, ba: false, rab: 0, rba: 0 };
     p.refs += l.refs; p.co += l.cochange;
-    if (l.refs > 0) { if (l.a === p.a) p.ab = true; else p.ba = true; }
+    if (l.refs > 0) { if (l.a === p.a) { p.ab = true; p.rab += l.refs; } else { p.ba = true; p.rba += l.refs; } }
     pairs.set(k, p);
   }
   const all = [...pairs.values()], max = Math.max(...all.map((p) => p.refs + 3 * p.co));
   return all.map((p) => ({ ...p, strength: (p.refs + 3 * p.co) / max, mutual: p.ab && p.ba })).filter((p) => p.strength >= 0.02);
 }
 const linkColor = (p) => p.mutual ? "#c2432b" : p.refs > 0 ? "#7d7279" : "#8f8bb3";
+function linkObj(p, objs, path, r) { // a drawn link; its path and bead size kept for a loop of a cycle drawn along it later
+  for (const o of objs) if (!o.userData.bead && o.material.color) o.userData.paint = o.material.color.getHex();
+  return { a: p.a, b: p.b, objs, kind: p.refs > 0 ? "deps" : "cochange", p, path: p.refs > 0 ? path : null, r };
+}
+
+// a one-way dependency's direction: yellow beads running along its pipe, from the room that is used (the dependency)
+// to the room that uses it (the dependent), the way its code is supplied and a change spreads. None on a mutual
+// dependency, none where the two only change together
+const FLOWS = [], FLOW_SPEED = 3.5, FLOW_GAP = 2.6, STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const beadGeo = new THREE.SphereGeometry(1, 10, 8);
+function flow(points, p, radius) {
+  if (!(p.refs > 0) || p.mutual) return [];
+  const [from, to] = p.ab ? [ROOMS[p.b], ROOMS[p.a]] : [ROOMS[p.a], ROOMS[p.b]]; // a → b in the links: a uses b
+  const beads = beadsAlong(points, from, to, radius, "#f5c518", "#7a5a00");
+  return beads ? [beads] : [];
+}
+function beadsAlong(points, from, to, radius, color, emissive) { // beads running along the path, from room `from` to room `to`
+  const c = curve3(points.filter((q, i) => !i || q.distanceTo(points[i - 1]) > 1e-3), 0.5), len = c.getLength();
+  if (len < 1) return null;
+  const pts = c.getSpacedPoints(Math.ceil(len * 4));
+  // which end the path starts from: the one nearer the dependency's middle
+  const mid = (r) => offset(r.tier).add(new THREE.Vector3(r.x + r.w / 2, 0, r.y + r.h / 2)), d = (q, r) => Math.hypot(q.x - mid(r).x, q.z - mid(r).z) + Math.abs(q.y - mid(r).y) * 0.2;
+  if (d(pts[0], from) + d(pts[pts.length - 1], to) > d(pts[0], to) + d(pts[pts.length - 1], from)) pts.reverse();
+  const mat = new THREE.MeshLambertMaterial({ color, emissive, transparent: true, opacity: 1 });
+  const beads = new THREE.InstancedMesh(beadGeo, mat, Math.max(1, Math.floor(len / FLOW_GAP))); // one draw per pipe
+  beads.renderOrder = 3; beads.frustumCulled = false; beads.userData.bead = true;
+  const f = { pts, len, beads, radius, m: new THREE.Matrix4(), v: new THREE.Vector3() };
+  FLOWS.push(f); placeBeads(f, 0);
+  return beads;
+}
+
+// Dependency cycles, browsed one loop at a time (the Cycles button): the loop shown turns red, red beads running round
+// it the way code is supplied (as the yellow beads do) until they come back to where they started, the rest faded.
+// A cycle of many rooms holds a great many loops, most of them the same but for a room or two. Shown instead: a few
+// that together take in every room of the cycle. The strongest dependency touching a room not yet in one, closed by
+// the shortest way back along the drawn pipes, makes the next; so each loop brings in at least one room no loop
+// before it showed, and the first ones are the strongest. (Two rooms using each other are red pipes on the map anyway)
+const CYCLE_RED = "#c2432b", LOOP = { key: null, objs: [], links: new Set() };
+const CYC = { groups: [], g: 0, l: 0, open: false };
+function cycleLoops() { // per cycle: { rooms, loops: [[[a, b], ...], ...] }, a → b: a uses b; the biggest cycle first
+  const out = [];
+  for (const rooms of V.cycles || []) {
+    const inC = new Set(rooms), uses = new Map(), edges = [];
+    for (const l of linkObjs) if (l.kind === "deps" && l.path) for (const [a, b, n] of [[l.a, l.b, l.p.rab], [l.b, l.a, l.p.rba]]) {
+      if (n && inC.has(a) && inC.has(b)) { (uses.get(a) || uses.set(a, []).get(a)).push([b, n]); edges.push([a, b, n]); }
+    }
+    for (const v of uses.values()) v.sort((x, y) => y[1] - x[1]);
+    edges.sort((x, y) => y[2] - x[2]);
+    const way = (s, t) => { // the shortest way s → … → t, as steps; null if there is none
+      const prev = new Map([[s, null]]), q = [s];
+      for (let i = 0; i < q.length && !prev.has(t); i++) for (const [v] of uses.get(q[i]) || []) if (!prev.has(v)) { prev.set(v, q[i]); q.push(v); }
+      if (!prev.has(t)) return null;
+      const steps = [];
+      for (let v = t; prev.get(v) !== null; v = prev.get(v)) steps.unshift([prev.get(v), v]);
+      return steps;
+    };
+    const seen = new Set(), loops = [];
+    for (const [a, b] of edges) {
+      if (seen.has(a) && seen.has(b)) continue;
+      const back = way(b, a);
+      if (!back) continue;
+      const loop = [[a, b], ...back];
+      for (const [x] of loop) seen.add(x);
+      loops.push(loop);
+    }
+    if (loops.length) out.push({ rooms, loops });
+  }
+  return out.sort((x, y) => y.rooms.length - x.rooms.length);
+}
+function lightLoop() {
+  const G = CYC.open && SHOW.deps ? CYC.groups[CYC.g] : null, loop = G ? G.loops[CYC.l] : null, key = loop ? CYC.g + ":" + CYC.l : null;
+  if (key === LOOP.key) return;
+  for (const o of LOOP.objs) { o.parent && o.parent.remove(o); o.material.dispose(); }
+  const gone = new Set(LOOP.objs);
+  for (let i = FLOWS.length - 1; i >= 0; i--) if (gone.has(FLOWS[i].beads)) FLOWS.splice(i, 1);
+  LOOP.key = key; LOOP.objs = []; LOOP.links = new Set();
+  if (!root || !loop) return;
+  for (const [a, b] of loop) {
+    const l = linkObjs.find((x) => x.kind === "deps" && x.path && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
+    if (!l) continue;
+    LOOP.links.add(l);
+    const bd = beadsAlong(l.path, ROOMS[b], ROOMS[a], l.r, CYCLE_RED, "#5a1208"); // supplied: from b, the used, to a
+    if (bd) { bd.userData.loop = l; root.add(bd); LOOP.objs.push(bd); }
+  }
+}
+function cycleCard() { // the Cycles button, and the card it opens: which cycle, which of its loops, the loop's rooms in order
+  const el = $("#cyc"), n = CYC.groups.length;
+  $("#cyc-grp").style.display = n ? "" : "none";
+  $("#cyc-btn").setAttribute("aria-pressed", CYC.open);
+  $("#cyc-btn").textContent = `${n} ${n === 1 ? "cycle" : "cycles"} · ${CYC.groups.reduce((s, G) => s + G.loops.length, 0)} loops`;
+  el.classList.toggle("on", CYC.open && n > 0);
+  if (!CYC.open || !n) return;
+  const G = CYC.groups[CYC.g], loop = G.loops[CYC.l];
+  const name = (rid) => `<a href="#${esc(rid)}" data-room="${esc(rid)}">${esc(ROOMS[rid].name)}</a>`;
+  const nav = (d, label) => `<button class="nav" data-d="${d}" aria-label="${label}">${d.endsWith("-1") ? "‹" : "›"}</button>`;
+  el.innerHTML = `<div class="row"><span class="k">Cycle</span>${nav("g-1", "previous cycle")}<span class="of"><b>${CYC.g + 1}</b> of ${n}</span>${nav("g1", "next cycle")}<span class="m">${G.rooms.length} rooms</span><button class="x" aria-label="close">×</button></div>
+    <div class="row"><span class="k">Loop</span>${nav("l-1", "previous loop")}<span class="of"><b>${CYC.l + 1}</b> of ${G.loops.length}</span>${nav("l1", "next loop")}<span class="m">${loop.length} rooms · → uses</span></div>
+    <div class="path">${loop.map(([a]) => name(a)).join(" → ")} → ${name(loop[0][0])}</div>`;
+}
+function stepCycle(d) {
+  if (d[0] === "g") { CYC.g = (CYC.g + +d.slice(1) + CYC.groups.length) % CYC.groups.length; CYC.l = 0; }
+  else { const m = CYC.groups[CYC.g].loops.length; CYC.l = (CYC.l + +d.slice(1) + m) % m; }
+  applyFades(); cycleCard();
+}
+function openCycles(on) { CYC.open = on; applyFades(); cycleCard(); }
+function placeBeads(f, t) {
+  const n = f.pts.length - 1, count = f.beads.count, gap = f.len / count;
+  for (let i = 0; i < count; i++) {
+    const u = (((t * FLOW_SPEED + i * gap) % f.len) / f.len) * n, k = Math.floor(u);
+    f.v.lerpVectors(f.pts[k], f.pts[Math.min(n, k + 1)], u - k);
+    f.m.makeScale(f.radius, f.radius, f.radius).setPosition(f.v); f.beads.setMatrixAt(i, f.m);
+  }
+  f.beads.instanceMatrix.needsUpdate = true;
+}
 
 // ------------------------------------------------------------------ pipes between buildings
 // On a platform a pipe runs in the streets: out of a wall into the street, along the shortest way on the street grid (a
@@ -774,8 +1170,64 @@ function pipe(points, p, thick = 0.38) {
   if (dashed) g.setIndex([...g.index.array].filter((_, i) => Math.floor(i / (radial * 6)) % 4 < 2));
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: linkColor(p), transparent: true, opacity: dashed ? 0.75 : 0.95, side: dashed ? THREE.DoubleSide : THREE.FrontSide }));
 }
+// the tallest building on a tier
+const roofsOf = (t) => Math.max(0, ...IDS.filter((r) => ROOMS[r].tier === t).map((r) => depthOf(ROOMS[r].loc)));
+// a pipe between tiers that are not neighbours turns once: it runs across just under where it starts or just over where it
+// arrives, and goes straight down through the tiers between, where none of their buildings (or pits) stands
+const CLEAR = 1.8; // how far from a building such a pipe passes: room for the hole round it
+const freeOn = (ts, x, y) => !IDS.some((rid) => { const r = ROOMS[rid]; return ts.includes(r.tier) && x > r.x - CLEAR && x < r.x + r.w + CLEAR && y > r.y - CLEAR && y < r.y + r.h + CLEAR; });
+function spots(r, first) { // places on a building's floor or roof, the given one first, then the nearest
+  const out = [];
+  for (const fx of [0.15, 0.3, 0.5, 0.7, 0.85]) for (const fy of [0.15, 0.3, 0.5, 0.7, 0.85]) out.push([r.x + fx * r.w, r.y + fy * r.h]);
+  return [first, ...out.sort((p, q) => Math.hypot(p[0] - first[0], p[1] - first[1]) - Math.hypot(q[0] - first[0], q[1] - first[1]))];
+}
+function around(r, first) { // places on the slab round a building or an opening, out to 3 from it, the nearest first;
+  // only on its own platform, and clear of the other buildings there
+  const P = PLATFORM[r.tier], out = [];
+  const ok = ([x, y]) => x > P.X0 + 0.6 && x < P.X1 - 0.6 && y > P.Y0 + 0.6 && y < P.Y1 - 0.6
+    && !IDS.some((rid) => { const o = ROOMS[rid]; return o !== r && o.tier === r.tier && x > o.x - 0.8 && x < o.x + o.w + 0.8 && y > o.y - 0.8 && y < o.y + o.h + 0.8; });
+  for (const d of [0.6, 1.2, 2, 3]) for (const f of [0.15, 0.3, 0.5, 0.7, 0.85]) {
+    out.push([r.x + f * r.w, r.y - d], [r.x + f * r.w, r.y + r.h + d], [r.x - d, r.y + f * r.h], [r.x + r.w + d, r.y + f * r.h]);
+  }
+  for (const d of [0.6, 1.2, 2, 3]) out.push([r.x - d, r.y - d], [r.x + r.w + d, r.y - d], [r.x - d, r.y + r.h + d], [r.x + r.w + d, r.y + r.h + d]);
+  return out.filter(ok).sort((p, q) => Math.hypot(p[0] - first[0], p[1] - first[1]) - Math.hypot(q[0] - first[0], q[1] - first[1]));
+}
+// the one turn: "end", across just over where it arrives, the drop at the start (a); "start", across just under where
+// it starts, the drop at the end (b). Whichever moves its end least from where it would be; null when neither can
+function oneTurn(ts, starts, ends) {
+  const free = (q) => freeOn(ts, q[0], q[1]), a = starts.find(free), b = ends.find(free);
+  const moved = (q, from) => q ? Math.hypot(q[0] - from[0], q[1] - from[1]) : Infinity, da = moved(a, starts[0]), db = moved(b, ends[0]);
+  if (da === Infinity && db === Infinity) return null;
+  return da <= db ? { via: "end", a, b: ends[0] } : { via: "start", a: starts[0], b };
+}
+// the last resort, two turns: a place clear of the tiers' buildings where it goes down, beside the platforms if that is
+// not much longer, else at a crossing of the streets. Pipes taking the same place stand side by side
+const SHAFTS = {}, TWO_TURNS = [];
+function shaft(ts, a, b) {
+  const G = DATA.streets[grouping], E = 1.6, Ps = ts.map((t) => PLATFORM[t]);
+  const inside = (x, y) => Ps.some((P) => x > P.X0 && x < P.X1 && y > P.Y0 && y < P.Y1);
+  const cands = [];
+  for (let i = 0; i <= G.nx; i++) for (let j = 0; j <= G.ny; j++) cands.push([G.x + i * G.px, G.y + j * G.py]);
+  for (const P of Ps) {
+    for (const x of [P.X0 - E, P.X1 + E]) for (const y of [a[1], b[1], P.Y0 - E, P.Y1 + E]) cands.push([x, y]);
+    for (const y of [P.Y0 - E, P.Y1 + E]) for (const x of [a[0], b[0]]) cands.push([x, y]);
+  }
+  const used = SHAFTS[ts.join()] ||= {};
+  let best = null;
+  for (const [x, y] of cands) {
+    if (!freeOn(ts, x, y)) continue;
+    const key = x.toFixed(1) + "," + y.toFixed(1), n = used[key] || 0;
+    const cost = Math.abs(a[0] - x) + Math.abs(a[1] - y) + Math.abs(x - b[0]) + Math.abs(y - b[1]) + (inside(x, y) ? 6 : 0) + 1.5 * n;
+    if (!best || cost < best.cost) best = { x, y, key, n, cost };
+  }
+  if (!best) return b; // nowhere free: straight down
+  used[best.key] = best.n + 1;
+  const off = [[0, 0], [0.45, 0], [0, 0.45], [-0.45, 0], [0, -0.45], [0.45, 0.45], [-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45]][best.n % 9];
+  return freeOn(ts, best.x + off[0], best.y + off[1]) ? [best.x + off[0], best.y + off[1]] : [best.x, best.y];
+}
 function pipes() {
-  const pairs = pairsOf(), shown = pairs.filter((p) => visOf(ROOMS[p.a].tier) !== "hidden" && visOf(ROOMS[p.b].tier) !== "hidden");
+  for (const t in SHAFTS) delete SHAFTS[t]; TWO_TURNS.length = 0;
+  const pairs = pairsOf(), shown = pairs;
   const cross = pairs.filter((p) => ROOMS[p.a].tier !== ROOMS[p.b].tier), ports = {};
   for (const p of cross) for (const id of [p.a, p.b]) (ports[id] ||= []).push(p);
   const port = (id, p) => { // where a pipe between tiers meets a building, spread over its plan
@@ -784,26 +1236,49 @@ function pipes() {
   };
   for (const p of shown) {
     const A = ROOMS[p.a], B = ROOMS[p.b], objs = [];
+    let lpath, lr;
     if (A.tier === B.tier) {
       const way = pipeRoutes(A.tier, pairs.filter((q) => ROOMS[q.a].tier === A.tier && ROOMS[q.b].tier === A.tier)).get(p.a + "|" + p.b);
       if (!way) continue;
-      objs.push(pipe(way.path.map(([x, y, h]) => at(A.tier, x, y, h)), p, way.thick));
-    } else { // out under the upper building, across below its platform, down onto the lower building's roof
-      const [u, l] = TIER_IX[A.tier] < TIER_IX[B.tier] ? [p.a, p.b] : [p.b, p.a], U = ROOMS[u], L = ROOMS[l], du = port(u, p), dl = port(l, p);
-      const yu = offset(U.tier).y - SLAB + 0.05, ym = offset(U.tier).y - SLAB - 1 - (cross.indexOf(p) % 9) * 0.5, yl = offset(L.tier).y + depthOf(L.loc);
-      const pts = [[du[0], yu, du[1]], [du[0], ym, du[1]], [dl[0], ym, du[1]], [dl[0], ym, dl[1]], [dl[0], yl, dl[1]]].map((q) => new THREE.Vector3(...q));
-      objs.push(pipe(pts, p));
+      const path = way.path.map(([x, y, h]) => at(A.tier, x, y, h)), m = pipe(path, p, way.thick);
+      lpath = path; lr = m.geometry.parameters.radius * 1.8;
+      objs.push(m, ...flow(path, p, lr));
+    } else { // out under the upper building, across once, down onto the lower building's roof
+      const [u, l] = TIER_IX[A.tier] < TIER_IX[B.tier] ? [p.a, p.b] : [p.b, p.a], U = ROOMS[u], L = ROOMS[l];
+      const k = cross.indexOf(p), yu = offset(U.tier).y - SLAB + 0.05, yl = offset(L.tier).y + depthOf(L.loc);
+      const mids = TIERS.slice(TIER_IX[U.tier] + 1, TIER_IX[L.tier]).map((t) => t.id), hr = Math.min(0.38, 0.07 + 0.3 * Math.sqrt(p.strength)) + HOLE;
+      // across low in a gap, just over the tallest roof under it (tiers are GAP apart, the tallest building
+      // depthOf(maxLoc): it stays clear of the slab above)
+      const over = (t) => offset(t).y + roofsOf(t) + 3 + (k % 9) * 0.6;
+      let du = port(u, p), dl = port(l, p), pts;
+      const one = mids.length ? oneTurn(mids, [...spots(U, du), ...around(U, du)], spots(L, dl)) : { via: "end", a: du, b: dl };
+      if (one) {
+        du = one.a; dl = one.b;
+        const lev = one.via === "end" ? over(L.tier) : over(mids[0]), drop = one.via === "end" ? du : dl;
+        for (const t of mids) hole(t, drop[0], drop[1], hr);
+        pts = [[du[0], yu, du[1]], [du[0], lev, du[1]], [dl[0], lev, du[1]], [dl[0], lev, dl[1]], [dl[0], yl, dl[1]]];
+      } else {
+        const sx = shaft(mids, du, dl), l0 = over(mids[0]), l1 = over(L.tier);
+        for (const t of mids) hole(t, sx[0], sx[1], hr);
+        TWO_TURNS.push(p);
+        pts = [[du[0], yu, du[1]], [du[0], l0, du[1]], [sx[0], l0, du[1]], [sx[0], l0, sx[1]], [sx[0], l1, sx[1]], [dl[0], l1, sx[1]], [dl[0], l1, dl[1]], [dl[0], yl, dl[1]]];
+      }
+      pts.forEach((q, i) => { pts[i] = new THREE.Vector3(...q); });
+      const m = pipe(pts, p);
+      lpath = pts; lr = m.geometry.parameters.radius * 1.8;
+      objs.push(m, ...flow(pts, p, lr));
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.25 + 0.4 * Math.sqrt(p.strength), 20), new THREE.MeshBasicMaterial({ color: linkColor(p), transparent: true, side: THREE.DoubleSide }));
       ring.rotation.x = -Math.PI / 2; ring.position.set(dl[0], yl + 0.07, dl[1]); objs.push(ring);
     }
-    for (const o of objs) { content.add(o); if (visOf(A.tier) === "ghost" && visOf(B.tier) === "ghost") fade(o, GHOST); }
-    linkObjs.push({ a: p.a, b: p.b, objs });
+    for (const o of objs) content.add(o);
+    linkObjs.push(linkObj(p, objs, lpath, lr));
   }
 }
 
 function links() {
   if (form === "buildings") return pipes();
-  const pairs = pairsOf().filter((p) => visOf(ROOMS[p.a].tier) !== "hidden" && visOf(ROOMS[p.b].tier) !== "hidden");
+  for (const t in SHAFTS) delete SHAFTS[t]; TWO_TURNS.length = 0;
+  const pairs = pairsOf();
   // doors: every link that leaves a room by one side gets its own door along that side
   const bySide = new Map();
   const plan = pairs.map((p) => {
@@ -826,42 +1301,87 @@ function links() {
     const a = doorOf(p.a, sa, p), b = doorOf(p.b, sb, p);
     const width = 0.22 + 1.1 * Math.sqrt(p.strength), color = linkColor(p), opacity = p.refs > 0 ? 0.75 : 0.6;
     const objs = [];
+    let lpath, lr;
     if (x.same) {
-      const m = ribbon(densify(rounded(route(a, sa, b, sb))), A.tier, 0.03 + 0.002 * (n % 7), width, color, opacity, p.refs === 0);
+      const path = densify(rounded(route(a, sa, b, sb))), h = 0.03 + 0.002 * (n % 7);
+      const m = ribbon(path, A.tier, h, width, color, opacity, p.refs === 0);
       content.add(m); objs.push(m);
+      const br = Math.max(0.14, width * 0.32);
+      lpath = path.map(([px, py]) => at(A.tier, px, py, h + br)); lr = br;
+      const beads = flow(lpath, p, br); // the beads roll on the corridor
+      for (const bd of beads) content.add(bd); objs.push(...beads);
     } else {
       // a tube: down from the upper room's door, across at a height of its own, down to the lower room's door
-      const [U, L, du, dl] = TIER_IX[A.tier] < TIER_IX[B.tier] ? [A, B, a, b] : [B, A, b, a];
-      const k = cross.indexOf(x), yu = offset(U.tier).y - SLAB - 0.4, yl = offset(L.tier).y + 0.25;
-      const ym = offset(U.tier).y - depthOf(maxLoc) - 1.5 - (k % 9) * 0.55;
-      const pts = [new THREE.Vector3(du[0], yu, du[1]), new THREE.Vector3(du[0], ym, du[1]), new THREE.Vector3(dl[0], ym, du[1]), new THREE.Vector3(dl[0], ym, dl[1]), new THREE.Vector3(dl[0], yl, dl[1])];
+      let [U, L, du, dl] = TIER_IX[A.tier] < TIER_IX[B.tier] ? [A, B, a, b] : [B, A, b, a];
+      // across once, under the pits of the tier it starts from or of the one above where it arrives; through the tiers
+      // between straight down, where no pit hangs (see oneTurn)
+      const k = cross.indexOf(x), yu = offset(U.tier).y - SLAB - 0.4, yl = offset(L.tier).y + 0.25, iu = TIER_IX[U.tier], il = TIER_IX[L.tier];
+      const mids = TIERS.slice(iu + 1, il).map((t) => t.id), hr = 0.08 + 0.45 * Math.sqrt(p.strength) + HOLE;
+      const under = (i) => offset(TIERS[i].id).y - depthOf(maxLoc) - 1.5 - (k % 9) * 0.55, V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const one = mids.length ? oneTurn(mids, [du, ...around(U, du)], [dl, ...around(L, dl)]) : { via: "start", a: du, b: dl };
+      let pts;
+      if (one) {
+        du = one.a; dl = one.b;
+        const lev = one.via === "end" ? under(il - 1) : under(iu), drop = one.via === "end" ? du : dl;
+        for (const t of mids) hole(t, drop[0], drop[1], hr);
+        pts = [V(du[0], yu, du[1]), V(du[0], lev, du[1]), V(dl[0], lev, du[1]), V(dl[0], lev, dl[1])];
+      } else {
+        const sx = shaft(mids, du, dl), l0 = under(iu), l1 = under(il - 1);
+        for (const t of mids) hole(t, sx[0], sx[1], hr);
+        TWO_TURNS.push(p);
+        pts = [V(du[0], yu, du[1]), V(du[0], l0, du[1]), V(sx[0], l0, du[1]), V(sx[0], l0, sx[1]), V(sx[0], l1, sx[1]), V(dl[0], l1, sx[1]), V(dl[0], l1, dl[1])];
+      }
+      pts.push(V(dl[0], yl, dl[1]));
       const dedup = pts.filter((q, i) => i === 0 || q.distanceTo(pts[i - 1]) > 1e-3);
       const tube = new THREE.Mesh(new THREE.TubeGeometry(curve3(dedup), 120, 0.08 + 0.45 * Math.sqrt(p.strength), 10, false),
         new THREE.MeshLambertMaterial({ color, transparent: true, opacity: p.refs > 0 ? 0.8 : 0.45 }));
       content.add(tube); objs.push(tube);
+      lpath = dedup; lr = tube.geometry.parameters.radius * 1.6;
+      const beads = flow(dedup, p, lr);
+      for (const bd of beads) content.add(bd); objs.push(...beads);
       for (const [d, tr] of [[du, U.tier], [dl, L.tier]]) { // a collar where the tube meets the slab
         const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.25 + 0.5 * Math.sqrt(p.strength), 20), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
         ring.rotation.x = -Math.PI / 2; ring.position.copy(at(tr, d[0], d[1], 0.03)); content.add(ring); objs.push(ring);
       }
     }
-    if (visOf(A.tier) === "ghost" && visOf(B.tier) === "ghost") for (const o of objs) fade(o, GHOST);
-    linkObjs.push({ a: p.a, b: p.b, objs });
+    linkObjs.push(linkObj(p, objs, lpath, lr));
   });
 }
 
+const CLONE_COLOR = "#1a9e97";
+// copied code: a thin arc from the floor of one file to the floor of the other (in a pit, from band to band, under the
+// platform), thicker for more lines in common; two files of one building: a loop off its east face
 function threads() {
-  const max = Math.max(1, ...V.clones.map((c) => c.n));
-  for (const c of V.clones) {
-    if (c.n < 3 || !ROOMS[c.a] || !ROOMS[c.b]) continue;
-    const A = ROOMS[c.a], B = ROOMS[c.b];
-    if (visOf(A.tier) === "hidden" || visOf(B.tier) === "hidden") continue;
-    const up = (r) => form === "buildings" ? depthOf(r.loc) : 0;
-    const a = at(A.tier, A.x + A.w * 0.75, A.y + A.h * 0.25, up(A) + 0.1), b = at(B.tier, B.x + B.w * 0.75, B.y + B.h * 0.25, up(B) + 0.1);
-    const mid = a.clone().add(b).multiplyScalar(0.5); mid.y = Math.max(a.y, b.y) + 4 + 6 * (c.n / max);
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.QuadraticBezierCurve3(a, mid, b).getPoints(40)), new THREE.LineDashedMaterial({ color: "#ee7138", dashSize: 0.5, gapSize: 0.4, transparent: true, opacity: 0.85 }));
-    line.computeLineDistances(); content.add(line);
-    if (visOf(A.tier) === "ghost" && visOf(B.tier) === "ghost") fade(line, GHOST);
-    linkObjs.push({ a: c.a, b: c.b, objs: [line] });
+  const all = (DATA.clone_files || []).filter((c) => FLOOR_AT[c.a] && FLOOR_AT[c.b]), max = Math.max(1, ...all.map((c) => c.n));
+  const up = form === "buildings" ? 1 : -1;
+  const face = (r, tx, ty) => { // where the line from the room's middle toward (tx, ty) leaves its plan
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy;
+    const k = Math.min(dx ? (r.w / 2) / Math.abs(dx) : Infinity, dy ? (r.h / 2) / Math.abs(dy) : Infinity);
+    return isFinite(k) ? [cx + dx * k + Math.sign(dx) * 0.06 * up, cy + dy * k + Math.sign(dy) * 0.06 * up] : [r.x + r.w + 0.06 * up, cy];
+  };
+  for (const c of all) {
+    const LA = FLOOR_AT[c.a], LB = FLOOR_AT[c.b], A = ROOMS[LA.rid], B = ROOMS[LB.rid], s = Math.sqrt(c.n / max);
+    let a, b, mid;
+    if (LA.rid !== LB.rid) {
+      const fa = face(A, B.x + B.w / 2, B.y + B.h / 2), fb = face(B, A.x + A.w / 2, A.y + A.h / 2);
+      a = at(A.tier, fa[0], fa[1], LA.z); b = at(B.tier, fb[0], fb[1], LB.z);
+      const d = a.distanceTo(b);
+      mid = a.clone().add(b).multiplyScalar(0.5);
+      mid.y = up > 0 ? Math.max(a.y, b.y) + 1.5 + 0.18 * d : Math.min(a.y, b.y) - 1.5 - 0.18 * d;
+    } else {
+      const x = A.x + A.w + 0.06 * up, y = A.y + A.h * (0.3 + 0.4 * ((hashStr(c.a + c.b) % 100) / 100));
+      a = at(A.tier, x, y, LA.z); b = at(A.tier, x, y, LB.z);
+      mid = a.clone().add(b).multiplyScalar(0.5); mid.x += up * (1.2 + 0.4 * Math.abs(LA.z - LB.z));
+    }
+    // a thin continuous line, a little thicker than a hairline (lines in WebGL are always 1px): one slim tube
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b), objs = [];
+    const mat = new THREE.MeshBasicMaterial({ color: CLONE_COLOR, transparent: true, opacity: 0.85 }); // one per arc: it dims on its own
+    objs.push(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(16, Math.round(curve.getLength() * 2)), 0.025 + 0.035 * s, 5, false), mat));
+    for (const q of [a, b]) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.06 + 0.06 * s, 8, 6), mat); d.position.copy(q); objs.push(d); }
+    const hit = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.45, 6, false), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.userData.clone = c; objs.push(hit); CLONE_HITS.push(hit);
+    content.add(...objs);
+    linkObjs.push({ a: LA.rid, b: LB.rid, objs, kind: "clones", n: c.n });
   }
 }
 
@@ -949,7 +1469,54 @@ function bounds() { // the platforms and the pits under them (not the arcs above
   }
   return new THREE.Box3(new THREE.Vector3(lo("X0"), last.y - depthOf(maxLoc) - 1, lo("Y0")), new THREE.Vector3(hi("X1"), 1, hi("Y1")));
 }
-function setView(kind, keepTarget) {
+// a flight of the camera, when the cut moves: to frame the tier the cut is at, or back to the whole stack; the
+// direction it looks from stays
+let flight = null, HOME = null;
+const FLIGHT = 1600; // ms, the camera's flight and the lever's handle alike (--flight in the style)
+const easeFlight = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+// A camera state: what it looks at (target), from which way (dir, a unit vector from the target), how far (dist) and,
+// for an orthographic camera, its zoom. A flight eases from one to another: the target and the distance along a line,
+// the direction by its height and its heading apart (so a turn to Top ends square, with no snap at the pole), the zoom
+// by the same factor each step
+const stateOf = () => { const d = camera.position.clone().sub(controls.target); return { target: controls.target.clone(), dir: d.clone().normalize(), dist: d.length(), zoom: camera.zoom }; };
+function place(st) {
+  controls.target.copy(st.target); camera.position.copy(st.target).addScaledVector(st.dir, st.dist);
+  camera.zoom = st.zoom; camera.updateProjectionMatrix(); needs = true;
+}
+function flyTo(to, from = stateOf()) {
+  if (STILL) { flight = null; place(to); controls.update(); return; }
+  place(from);
+  const a = new THREE.Spherical().setFromVector3(from.dir), b = new THREE.Spherical().setFromVector3(to.dir);
+  let dTheta = b.theta - a.theta; dTheta = Math.atan2(Math.sin(dTheta), Math.cos(dTheta)); // the shorter way round
+  flight = { from, to, phi: [a.phi, b.phi], theta: [a.theta, a.theta + dTheta], start: performance.now(), dur: FLIGHT };
+}
+function stepFlight() {
+  const u = Math.min(1, (performance.now() - flight.start) / flight.dur), e = easeFlight(u), { from, to } = flight;
+  place({
+    target: from.target.clone().lerp(to.target, e),
+    dir: new THREE.Vector3().setFromSphericalCoords(1, flight.phi[0] + (flight.phi[1] - flight.phi[0]) * e, flight.theta[0] + (flight.theta[1] - flight.theta[0]) * e),
+    dist: from.dist * Math.pow(to.dist / from.dist, e),
+    zoom: from.zoom * Math.pow(to.zoom / from.zoom, e),
+  });
+  if (u >= 1) flight = null;
+}
+// the state that frames the tier the cut is at (the whole stack when there is no cut), looking from dir
+function cutFrame(dir) {
+  if (cut < 0) return { ...HOME, target: HOME.target.clone(), dir };
+  const t = TIERS[cut].id, P = PLATFORM[t], S = Math.max(P.X1 - P.X0, P.Y1 - P.Y0), hb = form === "buildings" ? roofsOf(t) : depthOf(maxLoc);
+  const target = new THREE.Vector3((P.X0 + P.X1) / 2, offset(t).y + (form === "buildings" ? hb / 2 : -hb / 2), (P.Y0 + P.Y1) / 2);
+  const aspect = world.clientWidth / world.clientHeight;
+  const half = viewKind === "top" ? Math.max(S / aspect, S) / 2 * 1.3 : viewKind === "front" ? Math.max(S / aspect, hb + 4) / 2 * 1.4 : Math.max(2 * S / Math.SQRT2 / aspect, (2 * S + 2 * hb) / Math.sqrt(6)) / 2 * 1.45;
+  return camera.isOrthographicCamera ? { target, dir, dist: HOME.dist, zoom: camera.top / half } : { target, dir, dist: Math.hypot(S, S, hb) / 2 * 2.6, zoom: 1 };
+}
+function frameCut() {
+  if (!camera || !HOME) return;
+  flyTo(cutFrame(stateOf().dir));
+}
+function setView(kind, keepTarget, animate) {
+  // what the old camera shows: where it looks, from which way, half the height it sees at its target
+  const was = animate && camera ? (() => { const st = stateOf(); return { ...st, half: camera.isOrthographicCamera ? camera.top / camera.zoom : st.dist * Math.tan(camera.fov * Math.PI / 360) }; })() : null;
+  flight = null;
   viewKind = kind;
   for (const m of standing) m.visible = kind === "front";
   const box = bounds(), centre = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
@@ -975,6 +1542,11 @@ function setView(kind, keepTarget) {
   $("#hint").textContent = flat ? "drag to pan · scroll to zoom · click a room · double-click for its classes"
     : "drag to orbit · right-drag or shift-drag to pan · scroll to zoom · double-click a room for its classes";
   controls.addEventListener("change", () => { needs = true; });
+  controls.addEventListener("start", () => { flight = null; }); // a hand on the camera ends a flight
+  HOME = { target: controls.target.clone(), zoom: camera.zoom, dist: camera.position.distanceTo(controls.target) };
+  const goal = cutFrame(stateOf().dir);
+  if (was) flyTo(goal, { target: was.target, dir: was.dir, dist: camera.isOrthographicCamera ? HOME.dist : was.half / Math.tan(camera.fov * Math.PI / 360), zoom: camera.isOrthographicCamera ? camera.top / was.half : 1 });
+  else { place(goal); controls.update(); }
   needs = true;
 }
 function resize() {
@@ -988,11 +1560,13 @@ function resize() {
 let needs = true;
 function loop() {
   requestAnimationFrame(loop);
+  if (flight) { stepFlight(); needs = true; }
+  if (fadeAnim) stepFades();
   if (controls && controls.update()) needs = true;
   if (morph) { stepMorph(); needs = true; }
+  if (FLOWS.length && !STILL) { const t = performance.now() / 1000; for (const f of FLOWS) placeBeads(f, t); needs = true; }
   if (!needs) return;
   needs = false;
-  renderer.render(scene, camera);
   const W = world.clientWidth, H = world.clientHeight, v = new THREE.Vector3();
   const zoom = camera.isOrthographicCamera ? camera.zoom * (H / (camera.top - camera.bottom)) : H / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(controls.target));
   // labels: the selected and hovered room first, then the bigger rooms; one that would overlap a label
@@ -1003,7 +1577,13 @@ function loop() {
     v.copy(L.p).project(camera);
     const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H;
     let show = !(v.z > 1 || v.z < -1 || x < -50 || x > W + 50 || y < -20 || y > H + 20);
-    if (L.quiet && L.rid !== selected && L.rid !== hovered) show = false;
+    const lit = L.rid && (L.rid === selected || L.rid === hovered);
+    if ((L.quiet && !lit) || !SHOW.names) show = false;
+    if (L.flat) { // a name on a roof: hidden when its letters would be too small to read
+      const px = camera.isOrthographicCamera ? zoom : H / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(L.p));
+      L.flat.visible = SHOW.names && (lit || L.h * px >= 10);
+      continue;
+    }
     if (show) {
       if (!L.w) { L.el.style.display = "block"; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
       const box = [x - L.w / 2, y - L.h / 2, x + L.w / 2, y + L.h / 2];
@@ -1012,8 +1592,8 @@ function loop() {
     }
     L.el.style.display = show ? "block" : "none";
     L.el.style.left = x + "px"; L.el.style.top = y + "px";
-    if (L.rid) L.el.style.opacity = !hovered || hovered === L.rid ? 1 : 0.45;
   }
+  renderer.render(scene, camera);
 }
 
 // ------------------------------------------------------------------ picking
@@ -1022,35 +1602,77 @@ function pick(e) {
   const rect = canvas.getBoundingClientRect();
   mouse.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  const hit = ray.intersectObjects(pickables, false)[0];
+  const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const hit = ray.intersectObjects(pickables, false).find((h) => shown(h.object) && ROOMS[h.object.userData.rid] && visOf(ROOMS[h.object.userData.rid].tier) !== "hidden");
+  lastHit = hit || null;
   return hit ? hit.object.userData.rid : null;
+}
+// the floor pointed at, in a building: lit white, its file named in the hover card
+let lastHit = null;
+const floorMark = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false }));
+floorMark.matrixAutoUpdate = false; floorMark.visible = false; floorMark.renderOrder = 5; scene.add(floorMark);
+floorMark.add(new THREE.LineSegments(new THREE.EdgesGeometry(floorMark.geometry), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })));
+function floorAt(hit) {
+  const m = hit && hit.object, spans = m && m.userData.floors;
+  if (!spans || !spans.length) return null;
+  const y = m.worldToLocal(hit.point.clone()).y;
+  return spans.find((s) => y >= s.za - 1e-4 && y <= s.zb + 1e-4) || null;
+}
+function markFloor(hit, s) {
+  const was = floorMark.visible;
+  floorMark.visible = !!s;
+  if (s) {
+    const [x0, y0, x1, y1] = hit.object.userData.box, e = 0.04;
+    floorMark.matrix.copy(hit.object.matrixWorld).multiply(new THREE.Matrix4().compose(
+      new THREE.Vector3((x0 + x1) / 2, (s.za + s.zb) / 2, (y0 + y1) / 2), new THREE.Quaternion(), new THREE.Vector3(x1 - x0 + e, s.zb - s.za + e, y1 - y0 + e)));
+    floorMark.matrixWorldNeedsUpdate = true;
+  }
+  if (s || was) needs = true;
 }
 function highlight(rid) {
   hovered = rid;
-  for (const l of linkObjs) for (const o of l.objs) {
-    if (o.material.userData.base === undefined) o.material.userData.base = o.material.opacity;
-    o.material.opacity = !rid || l.a === rid || l.b === rid ? o.material.userData.base : 0.08;
-  }
-  needs = true;
+  applyFades();
 }
 canvas.addEventListener("pointermove", (e) => {
   if (e.buttons) return;
-  const rid = pick(e);
+  const cl = pickClone(e);
+  if (cl) { markFloor(null, null); return cloneTip(cl); }
+  const rid = pick(e), fl = floorAt(lastHit);
+  markFloor(lastHit, fl);
   if (rid !== hovered) highlight(rid);
   canvas.style.cursor = rid ? "pointer" : "default";
-  if (!rid) { tip.style.display = "none"; return; }
+  if (!rid) { showTip(false); return; }
   const r = ROOMS[rid], tier = TIERS[TIER_IX[r.tier]].label;
-  tip.innerHTML = `<b>${esc(r.name)}</b><span class="k">${tier} · ${esc(r.path)}</span><br>
+  const file = fl ? `<span class="k">floor:</span> <b>${esc(fl.f.path)}</b> <span class="k">${fmt(fl.f.loc)} loc${fl.f.rest ? "" : ` · ${pct(fl.f.loc / (r.loc || 1))} of the room`}</span><br>` : "";
+  tip.innerHTML = `${file}<b>${esc(r.name)}</b><span class="k">${tier} · ${esc(r.path)}</span><br>
     ${r.files.length} files · ${fmt(r.loc)} loc · complexity avg ${r.cx_avg}, max ${r.cx_max}<br>
-    duplicated ${pct(r.dup)} · ${r.magic_n} magic values · ${r.swallowed_n} swallowed errors<br>
+    copied ${fmt(r.dup_lines)} lines (${pct(r.dup)}) · ${r.magic_n} magic values · ${r.swallowed_n} swallowed errors<br>
     references ${PREC.tools.length ? `resolved for ${pct(r.resolved || 0)} of its code` : "matched by name"}<br>
     depends on ${r.ce} rooms · ${r.ca} depend on it${r.cycle != null ? ' · <span class="flag">in a cycle</span>' : ""}`;
-  tip.style.display = "block"; tip.style.left = e.clientX + 16 + "px"; tip.style.top = e.clientY + 12 + "px";
+  showTip(true);
 });
-canvas.addEventListener("pointerleave", () => { tip.style.display = "none"; highlight(null); });
+// the hover card stands in the bottom-left corner, in the key's place, off the map
+function pickClone(e) { // the arc pointed at, if any (pick has set the ray)
+  if (!SHOW.clones) return null;
+  pick(e);
+  const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const h = ray.intersectObjects(CLONE_HITS, false).find((x) => shown(x.object));
+  return h ? h.object.userData.clone : null;
+}
+function cloneTip(c) {
+  const ra = FLOOR_AT[c.a].rid, rb = FLOOR_AT[c.b].rid, lines = (p, q) => ((FILES[p].clones_with || {})[q] || []).join(", ");
+  if (hovered !== ra) highlight(ra);
+  canvas.style.cursor = "default";
+  tip.innerHTML = `<b>Copied code</b><span class="k">${fmt(c.n)} lines in common</span><br>
+    ${esc(c.a)}${lines(c.a, c.b) ? ` <span class="k">lines ${lines(c.a, c.b)}</span>` : ""}<br>⟷ ${esc(c.b)}${lines(c.b, c.a) ? ` <span class="k">lines ${lines(c.b, c.a)}</span>` : ""}<br>
+    <span class="k">${ra === rb ? `both in ${esc(ROOMS[ra].name)}` : `${esc(ROOMS[ra].name)} ⟷ ${esc(ROOMS[rb].name)}`}</span>`;
+  showTip(true);
+}
+function showTip(on) { tip.classList.toggle("on", on); world.classList.toggle("hovering", on); }
+canvas.addEventListener("pointerleave", () => { showTip(false); highlight(null); markFloor(null, null); });
 let down = null;
 canvas.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
-canvas.addEventListener("click", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; select(pick(e)); });
+canvas.addEventListener("click", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; const rid = pick(e); select(rid); if (rid) drawer(true); });
 canvas.addEventListener("dblclick", (e) => { const rid = pick(e); if (rid) openClasses(rid); });
 
 // ------------------------------------------------------------------ legend
@@ -1060,23 +1682,49 @@ function legend() {
     : colorBy === "lang"
     ?`<div class="scale">${[...new Set(Object.values(FILES).map((f) => f.lang))].map((l) => `<span><i style="background:${LANG_COLOR[l]}"></i>${LANG_NAME[l] || l}</span>`).join("")}<span><i style="background:#cfc9c1"></i>the smaller files, together</span></div>`
     : `<div class="scale"><span>${SCALES[colorBy].lo}<span class="ramp" style="background:linear-gradient(90deg,${warm(0)},${warm(0.6)},${warm(1)})"></span>${SCALES[colorBy].hi}</span></div><div>${SCALES[colorBy].label}</div>`;
-  $("#legend").innerHTML = `<details open><summary>Key</summary>
-    <div class="sym" style="margin-top:6px">${TIERS.map((t) => `<span title="${esc(t.about)}"><i style="background:${TIER_COLOR[t.id]}"></i>${t.label}</span>`).join("")}</div>
-    <div style="margin-top:6px"><b>${form === "pits" ? "Strata</b>: one band per file, as thick" : "Floors</b>: one per file, as high"} as its lines · colour: <b>${{ lang: "language", folder: "folder", churn: "recent changes", dup: "duplication", cx: "complexity" }[colorBy]}</b> · rooms: <b>${GROUP_NAME[grouping].toLowerCase()}</b></div>
+  const pairs = pairsOf(), rooms = (f) => IDS.filter((r) => f(ROOMS[r])).length, n = (k, w) => (k ? `${k} ${w}${k === 1 ? "" : "s"}` : "none");
+  const row = (k, sw, label, count, about) => `<button class="lay" data-k="${k}" aria-pressed="${SHOW[k]}" title="${esc(about)}"><span class="ck"></span><i style="${sw}"></i><span>${label}</span><span class="cnt">${count}</span></button>`;
+  const open = $("#legend details") ? $("#legend details").open : true;
+  $("#legend").innerHTML = `<details ${open ? "open" : ""}><summary>Legend</summary>
+    <div class="hd">Platforms</div>
+    <div class="sym">${TIERS.map((t) => `<span title="${esc(t.about)}"><i style="background:${TIER_COLOR[t.id]}"></i>${t.label}</span>`).join("")}</div>
+    <div class="hd">${form === "pits" ? "Strata" : "Floors"}</div>
+    <div>${form === "pits" ? "one band per file, as thick" : "one per file, as high"} as its lines · colour: <b>${{ lang: "language", folder: "folder", churn: "recent changes", dup: "duplication", cx: "complexity" }[colorBy]}</b> · rooms: <b>${GROUP_NAME[grouping].toLowerCase()}</b></div>
     ${strata}
-    <div class="sym">
-      <span><i style="background:#7d7279"></i>depends on (${form === "pits" ? "corridor; a tube between tiers" : "pipe"})</span>
-      <span><i style="background:#c2432b"></i>both depend on each other</span>
-      <span><i style="background:#8f8bb3"></i>only change together (dashed)</span>
-      <span><i style="background:#c2432b;border-radius:50%"></i>magic values</span>
-      <span><i style="background:repeating-linear-gradient(45deg,#c2432b 0 2px,transparent 2px 5px)"></i>duplication</span>
-      <span><i style="background:#37353d;border-radius:50%"></i>swallowed errors</span>
-      <span><i style="background:#ee7138;clip-path:polygon(50% 0,100% 100%,0 100%)"></i>layer violation</span>
-      <span><i style="background:none;border-top:2px dashed #c2432b;height:0"></i>rim: dependency cycle</span>
-      <span><i style="background:none;border-top:2px dashed #ee7138;height:0"></i>arc: clones</span>
-      <span><i style="background:#f3c6ad"></i>warm ${form === "pits" ? "glass" : "roof"}: hotspot</span>
+    <div class="hd">Between rooms <span class="note">click to show or hide</span></div>
+    <div class="layers">
+      ${row("deps", "background:linear-gradient(90deg,#7d7279 50%,#c2432b 50%)", `depends on <span class="m">(${form === "pits" ? "corridor" : "pipe"})</span>`, n(pairs.filter((p) => p.refs > 0).length, "link"), "one room uses another: grey one way, red where each uses the other")}
+      ${row("cochange", "background:none;height:0;border-top:2px dashed #8f8bb3", "only change together", n(pairs.filter((p) => !(p.refs > 0)).length, "link"), "no reference between them, but they are changed in the same commits")}
+      ${row("beads", "background:#f5c518;border-radius:50%", "flow <span class=\"m\">(used → user)</span>", "", "yellow beads run from the room that is used to the room that uses it")}
+      ${row("clones", `background:none;height:0;border-top:1.5px solid ${CLONE_COLOR}`, "copied code <span class=\"m\">(arc)</span>", `<span id="clone-n">${cloneCount()}</span>`, "an arc from floor to floor ties two files holding copies of the same code (10 lines or more in common); point at one to see the files")}
+      <label class="lay-sub" title="draw an arc only where two files have at least this many lines in common">at least <input type="range" id="clone-min" min="10" max="100" step="5" value="${CLONE_MIN}" aria-label="Fewest lines in common for a clone arc"> <b id="clone-min-v">${CLONE_MIN}</b> lines in common</label>
+    </div>
+    <div class="hd">On the rooms</div>
+    <div class="layers">
+      ${row("names", "background:#303038", "names", "", "the rooms' names")}
+      ${row("magic", "background:#c2432b;border-radius:50%", "magic values <span class=\"m\">(pins)</span>", n(rooms((r) => Math.round(r.magic_kloc / 10) > 0), "room"), "unnamed numbers and strings: a pin per 10 per 1000 lines")}
+      ${row("dup", "background:repeating-linear-gradient(45deg,#c2432b 0 2px,transparent 2px 5px)", "much copied code", n(rooms((r) => r.dup_lines >= 50 && r.dup >= 0.08), "room"), "hatching: 50 copied lines or more, and at least 8% of the room")}
+      ${row("swallowed", "background:#37353d;border-radius:50%", "swallowed errors", n(rooms((r) => r.swallowed_n > 0), "room"), "dark discs: handlers that catch everything and carry on")}
+      ${row("violation", "background:#ee7138;clip-path:polygon(50% 0,100% 100%,0 100%)", "layer violation", n(rooms((r) => r.violations_n > 0), "room"), "a traffic cone: code that reaches into a layer it should not")}
+      ${row("cycle", "background:none;border-top:2px dashed #c2432b;height:0", "dependency cycle <span class=\"m\">(rim)</span>", n(rooms((r) => r.cycle != null), "room"), "a dashed red rim: rooms that depend on each other in a loop. Cycles (top) browses their loops")}
+      ${row("hotspot", "background:#f3c6ad", `hotspot <span class="m">(warm ${form === "pits" ? "glass" : "roof"})</span>`, "", "changed often in the last 30 days and complex")}
     </div></details>`;
 }
+const cloneCount = () => { const k = (DATA.clone_files || []).filter((c) => FLOOR_AT[c.a] && FLOOR_AT[c.b] && c.n >= CLONE_MIN).length; return k ? `${k} arc${k === 1 ? "" : "s"}` : "none"; };
+$("#legend").addEventListener("input", (e) => {
+  if (e.target.id !== "clone-min") return;
+  CLONE_MIN = +e.target.value; $("#clone-min-v").textContent = CLONE_MIN; $("#clone-n").textContent = cloneCount();
+  try { localStorage.setItem("codemap.cloneMin", CLONE_MIN); } catch (err) { /* not kept */ }
+  applyFades();
+});
+$("#legend").addEventListener("click", (e) => {
+  const b = e.target.closest(".lay");
+  if (!b) return;
+  const k = b.dataset.k;
+  SHOW[k] = !SHOW[k]; b.setAttribute("aria-pressed", SHOW[k]);
+  try { localStorage.setItem("codemap.layers", JSON.stringify(SHOW)); } catch (err) { /* not kept */ }
+  if (REBUILD.has(k)) build(); else applyFades();
+});
 function tabs(id, attr, set) {
   document.querySelectorAll(`#${id} button`).forEach((b) => b.addEventListener("click", () => {
     document.querySelectorAll(`#${id} button`).forEach((x) => x.setAttribute("aria-pressed", x === b));
@@ -1084,28 +1732,61 @@ function tabs(id, attr, set) {
   }));
 }
 function cutUI() {
-  const stops = [{ k: -1, label: "All tiers" }, ...TIERS.map((t, i) => ({ k: i, label: t.label, c: TIER_COLOR[t.id] }))];
-  $("#cut-track").innerHTML = stops.map((s) => `<button class="stop ${cut >= 0 && s.k > cut ? "below" : ""}" data-k="${s.k}" aria-pressed="${s.k === cut}" style="${s.c ? `--c:${s.c}` : ""}">${s.label}</button>`).join("");
+  const stops = [{ k: -1, label: "All tiers" }, ...TIERS.map((t, i) => ({ k: i, label: t.label, c: TIER_COLOR[t.id] }))], track = $("#cut-track");
+  if (track.children.length !== stops.length) // made once; afterwards only their state changes, so it fades
+    track.innerHTML = stops.map((s) => `<button class="stop" data-k="${s.k}" style="${s.c ? `--c:${s.c}` : ""}">${s.k < 0 ? '<span class="cap"></span>' : '<span class="slab"></span>'}<span>${s.label}</span></button>`).join("");
+  for (const el of track.children) {
+    const k = +el.dataset.k;
+    el.classList.toggle("below", cut >= 0 && k > cut); el.classList.toggle("away", cut >= 0 && k >= 0 && k < cut);
+    el.setAttribute("aria-pressed", k === cut);
+  }
   $("#cut").setAttribute("aria-valuetext", stops.find((s) => s.k === cut).label);
-  $("#cut-note").textContent = cut < 0 ? "labels on the top tier; slide down to cut" : "above: cut away · below: ghosted";
+  $("#cut-note").textContent = cut < 0 ? "pull the handle down to cut the stack" : "above: cut away · below: ghosted";
+  knobTo();
+}
+// the handle at the tier the cut is at (or, while dragged, at the pointer)
+function knobTo(y) {
+  const knob = $("#cut-knob"), stops = [...$("#cut-track").children];
+  if (!stops.length) return;
+  const mid = (el) => el.offsetTop + el.offsetHeight / 2, lo = mid(stops[0]), hi = mid(stops[stops.length - 1]);
+  const at = y == null ? mid(stops.find((el) => +el.dataset.k === cut) || stops[0]) : Math.max(lo, Math.min(hi, y));
+  knob.style.top = at - knob.offsetHeight / 2 + "px";
+  $("#cut-fill").style.height = Math.max(0, at - 8) + "px"; // the rod filled down to the handle
 }
 function setCut(k) {
   k = Math.max(-1, Math.min(TIERS.length - 1, k));
   if (k === cut) return;
-  cut = k; build(); highlight(hovered); cutUI(); needs = true;
+  cut = k; startFades(); build(); cutUI(); frameCut(); needs = true;
 }
 (() => {
-  const track = $("#cut-track");
-  const nearest = (e) => { const stops = [...track.querySelectorAll(".stop")]; let best = null, d = 1e9; for (const s of stops) { const r = s.getBoundingClientRect(), dy = Math.abs(e.clientY - (r.top + r.height / 2)); if (dy < d) { d = dy; best = s; } } return +best.dataset.k; };
+  const lever = $("#cut-lever"), knob = $("#cut-knob");
+  const nearest = (e) => { const stops = [...$("#cut-track").children]; let best = null, d = 1e9; for (const s of stops) { const r = s.getBoundingClientRect(), dy = Math.abs(e.clientY - (r.top + r.height / 2)); if (dy < d) { d = dy; best = s; } } return +best.dataset.k; };
+  const local = (e) => e.clientY - lever.getBoundingClientRect().top;
   let dragging = false;
-  track.addEventListener("pointerdown", (e) => { dragging = true; track.setPointerCapture(e.pointerId); setCut(nearest(e)); });
-  track.addEventListener("pointermove", (e) => { if (dragging) setCut(nearest(e)); });
-  track.addEventListener("pointerup", () => { dragging = false; });
+  let y0 = 0, moved = false;
+  const follow = (on) => { knob.classList.toggle("drag", on); $("#cut-fill").classList.toggle("drag", on); };
+  lever.addEventListener("pointerdown", (e) => { dragging = true; moved = false; y0 = e.clientY; lever.setPointerCapture(e.pointerId); setCut(nearest(e)); });
+  lever.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    if (!moved && Math.abs(e.clientY - y0) > 4) { moved = true; follow(true); }
+    if (moved) { knobTo(local(e)); setCut(nearest(e)); }
+  });
+  const drop = () => { if (!dragging) return; dragging = false; follow(false); knobTo(); };
+  lever.addEventListener("pointerup", drop); lever.addEventListener("pointercancel", drop);
+  new ResizeObserver(() => { if (!dragging) knobTo(); }).observe(lever);
   $("#cut").addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { setCut(cut + 1); e.preventDefault(); } if (e.key === "ArrowUp") { setCut(cut - 1); e.preventDefault(); } });
   canvas.addEventListener("wheel", (e) => { if (e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); setCut(cut + (e.deltaY > 0 ? 1 : -1)); } }, { capture: true, passive: false });
 })();
+// the panel: a drawer on the right, closed by default so the map has the whole width; picking a room opens it
+function drawer(open) {
+  $(".stage").classList.toggle("drawer-open", open);
+  $("#panel-btn").setAttribute("aria-expanded", open);
+}
+$("#panel-btn").addEventListener("click", () => drawer(!$(".stage").classList.contains("drawer-open")));
+$("#drawer-close").addEventListener("click", () => drawer(false));
+new ResizeObserver(() => resize()).observe(world);
 $("#help-btn").addEventListener("click", () => { const open = $("#help").classList.toggle("open"); $("#help-btn").setAttribute("aria-expanded", open); });
-tabs("view-tabs", "v", (v) => setView(v));
+tabs("view-tabs", "v", (v) => setView(v, false, true));
 tabs("form-tabs", "f", (f) => {
   if (f === form) return;
   if (morph) finishMorph();
@@ -1113,7 +1794,7 @@ tabs("form-tabs", "f", (f) => {
   const q = new URLSearchParams(location.search);
   if (f === "buildings") q.set("form", f); else q.delete("form");
   history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : "") + location.hash);
-  build(); legend(); highlight(null); setView(viewKind);
+  build(); legend(); highlight(null); setView(viewKind, false, true);
 });
 document.querySelectorAll("#group-tabs button").forEach((b) => b.addEventListener("click", () => switchGrouping(b.dataset.g)));
 tabs("color-tabs", "c", (c) => { colorBy = c; build(); legend(); highlight(hovered); if (selected) select(selected); needs = true; });
@@ -1133,7 +1814,7 @@ function overview() {
     <div class="empty" style="margin-top:6px">${precisionLine()}</div>
     ${sec("02", "Folders vs rooms", fitSection())}
     ${sec("03", "Look here first: hotspots", '<div class="empty">changed often in the last 30 days × complex</div>' + worst("hotspot"))}
-    ${sec("04", "Most duplicated", worst("dup", pct))}
+    ${sec("04", "Most copied code", worst("dup_lines", (v) => `${fmt(v)} lines`))}
     ${sec("05", "Most magic values per kLOC", worst("magic_kloc"))}
     ${sec("06", "Swallowed errors", worst("swallowed_n"))}
     ${sec("07", "Dependency cycles", V.cycles.length ? V.cycles.map((c) => `<div class="rows"><div class="r"><span class="flag" style="white-space:normal">${c.map((r) => esc(ROOMS[r].name)).join(" ⇄ ")}</span></div></div>`).join("") : '<div class="empty">none</div>')}`;
@@ -1162,10 +1843,17 @@ function fitSection() {
     <div class="sub-h">Files that work with another folder</div>${FIT.apart.length ? `<div class="rows">${FIT.apart.slice(0, 8).map((a) => `<div class="r"><span title="${esc(a.file)}">${esc(a.file.split("/").pop())} <span class="m">in</span> ${roomLink(a.folder)} <span class="m">→</span> ${roomLink(a.toward)}</span><span class="m">${pct(a.share)}</span></div>`).join("")}</div>` : '<div class="empty">none</div>'}`;
 }
 
+// the files of a room with copies in room o, and where: "tenon.py:12 ⟿ dovetail_tenon.py"
+function twins(files, o) {
+  const roomOf = (p) => (grouping === "room" ? FILES[p].room : FILES[p].folder);
+  const rows = files.flatMap((f) => Object.entries(f.clones_with || {}).filter(([g]) => roomOf(g) === o).map(([g, ls]) => [f.path, g, ls]));
+  return rows.slice(0, 4).map(([p, g, ls]) => `<div class="m" style="font-size:11px;margin-left:14px" title="${esc(p)} ⟿ ${esc(g)}">${esc(p.split("/").pop())}:${ls.join(", ")} ⟿ ${esc(g.split("/").pop())}</div>`).join("");
+}
 function select(rid) {
   selected = rid || null;
   document.querySelectorAll("#metrics tr").forEach((tr) => tr.classList.toggle("sel", tr.dataset.room === rid));
   needs = true;
+  $("#panel-btn").textContent = rid && ROOMS[rid] ? "Room details" : "Overview";
   if (!rid || !ROOMS[rid]) { selected = null; return overview(); }
   history.replaceState(null, "", "#" + rid);
   const r = ROOMS[rid], files = roomFiles(rid);
@@ -1185,17 +1873,17 @@ function select(rid) {
     <div class="sec"><button class="btn" id="open-classes" ${nCls ? "" : "disabled"}>⤢ Class diagram (${nCls} classes)</button></div>
     <div class="sec"><div class="kv">
       ${kv("lines of code", fmt(r.loc))}${kv("files", r.files.length)}${kv("functions", r.functions)}
-      ${kv("complexity avg", r.cx_avg)}${kv("complexity max", r.cx_max, r.cx_max >= 30)}${kv("duplicated", pct(r.dup), r.dup > 0.05)}
+      ${kv("complexity avg", r.cx_avg)}${kv("complexity max", r.cx_max, r.cx_max >= 30)}${kv("copied lines", `${fmt(r.dup_lines)} · ${pct(r.dup)}`, r.dup_lines >= 50 && r.dup >= 0.08)}
       ${kv("magic / kLOC", r.magic_kloc, r.magic_kloc > 50)}${kv("swallowed", r.swallowed_n, r.swallowed_n > 5)}${kv("instability", r.instability ?? "—")}${kv("resolved", PREC.tools.length ? pct(r.resolved || 0) : "—", PREC.tools.length && (r.resolved || 0) < 0.5)}
     </div></div>
     ${sec("01", grouping === "room" ? "Its files, by folder" : "Its files, by room", partsOf(rid))}
-    ${sec("02", "Strata: the files, top to bottom", `<div class="rows">${files.slice(0, 40).map((f) => `<div class="r"><span title="${esc(f.path)}">${esc(f.path.split("/").pop())}<span class="chip">${LANG_NAME[f.lang] || f.lang}</span>${f.dup > 0.05 ? `<span class="chip flag">${pct(f.dup)} dup</span>` : ""}<div class="bar"><i style="width:${100 * f.loc / maxLocF}%;background:${stratumColor(f)}"></i></div></span><span class="m">${f.loc}</span></div>`).join("")}</div>`)}
+    ${sec("02", "Strata: the files, top to bottom", `<div class="rows">${files.slice(0, 40).map((f) => `<div class="r"><span title="${esc(f.path)}">${esc(f.path.split("/").pop())}<span class="chip">${LANG_NAME[f.lang] || f.lang}</span>${f.dup_lines >= 20 ? `<span class="chip flag">${f.dup_lines} lines copied</span>` : ""}<div class="bar"><i style="width:${100 * f.loc / maxLocF}%;background:${stratumColor(f)}"></i></div></span><span class="m">${f.loc}</span></div>`).join("")}</div>`)}
     ${sec("03", "Look at these functions", complex.length ? `<div class="rows">${complex.map(([p, n, l, c]) => `<div class="r"><span>${esc(p.split("/").pop())}:${l} <b>${esc(n)}</b></span><span class="m">complexity ${c}</span></div>`).join("")}</div>` : '<div class="empty">no function above 15</div>')}
     ${sec("04", "Magic values", magic.length ? `<div class="rows">${magic.map(([p, l, k, v]) => `<div class="r"><span>${esc(p.split("/").pop())}:${l}</span><span class="m">${k === "address" ? "⌂ " : ""}${esc(v)}</span></div>`).join("")}</div>` : '<div class="empty">none</div>')}
     ${sec("05", "Layer violations", viol.length ? `<div class="rows">${viol.map(([p, v]) => `<div class="r"><span>${esc(p.split("/").pop())}</span><span class="m flag">${esc(v)}</span></div>`).join("")}</div>` : '<div class="empty">none</div>')}
     ${sec("06", "Swallowed errors", swal.length ? `<div class="rows">${swal.slice(0, 20).map(([p, l]) => `<div class="r"><span>${esc(p)}:${l}</span><span class="m">catches and moves on</span></div>`).join("")}</div>` : '<div class="empty">none</div>')}
     ${sec("07", "Coupling", `<div class="rows">${out.slice(0, 8).map((l) => `<div class="r"><span>→ <a href="#" data-room="${l.b}">${esc(ROOMS[l.b].name)}</a> <span class="chip">${tierName(l.b)}</span></span><span class="m">${Math.round(l.refs)} refs</span></div>`).join("")}${inn.slice(0, 8).map((l) => `<div class="r"><span>← <a href="#" data-room="${l.a}">${esc(ROOMS[l.a].name)}</a> <span class="chip">${tierName(l.a)}</span></span><span class="m">${Math.round(l.refs)} refs</span></div>`).join("")}${co.slice(0, 6).map((l) => { const o = l.a === rid ? l.b : l.a; return `<div class="r"><span>⇢ <a href="#" data-room="${o}">${esc(ROOMS[o].name)}</a></span><span class="m">changes together ${l.cochange.toFixed(1)}</span></div>`; }).join("")}</div>`)}
-    ${sec("08", "Clones in other rooms", clones.length ? `<div class="rows">${clones.slice(0, 8).map((c) => { const o = c.a === rid ? c.b : c.a; return `<div class="r"><span>⟿ <a href="#" data-room="${o}">${esc(ROOMS[o].name)}</a></span><span class="m">${c.n} shared runs</span></div>`; }).join("")}</div>` : '<div class="empty">none</div>')}`;
+    ${sec("08", "Code copied in other rooms", clones.length ? `<div class="rows">${clones.slice(0, 8).map((c) => { const o = c.a === rid ? c.b : c.a; return `<div class="r" style="display:block"><span>⟿ <a href="#" data-room="${o}">${esc(ROOMS[o].name)}</a> <span class="m">${fmt(c.n)} lines in common</span></span>${twins(files, o)}</div>`; }).join("")}</div>` : '<div class="empty">none</div>')}`;
   $("#back").addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#"); select(null); });
   $("#open-classes").addEventListener("click", () => openClasses(rid));
   wire();
@@ -1243,7 +1931,7 @@ function closeModal() { $("#modal").classList.remove("open"); diagramRun++; zoom
 $("#m-close").addEventListener("click", closeModal);
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { closeModal(); $("#help").classList.remove("open"); $("#help-btn").setAttribute("aria-expanded", false); }
+  if (e.key === "Escape") { if (CYC.open && !$("#modal").classList.contains("open")) openCycles(false); else if (!$("#modal").classList.contains("open") && !$("#help").classList.contains("open")) drawer(false); closeModal(); $("#help").classList.remove("open"); $("#help-btn").setAttribute("aria-expanded", false); }
   else if (zoomKeys && $("#modal").classList.contains("open")) zoomKeys(e);
 });
 
@@ -1492,7 +2180,7 @@ const COLS = [
   ["cx_avg", "CX avg", "average cyclomatic complexity of a function", 1],
   ["cx_max", "CX max", "the most complex function", 1],
   ["complex_n", "Complex", "functions with complexity ≥ 15", 1],
-  ["dup", "Dup", "share of code inside a run of ≥ 60 tokens that occurs elsewhere too", 1],
+  ["dup_lines", "Copied", "lines of code also found elsewhere (same code, numbers and strings aside)", 1],
   ["magic_kloc", "Magic", "unnamed literal values per 1000 lines (numbers other than 0, 1, 2…, addresses, paths)", 1],
   ["swallowed_n", "Swallowed", "handlers that catch everything and carry on", 1],
   ["ce", "Ce", "efferent coupling: rooms this one depends on", 1],
@@ -1528,13 +2216,13 @@ function table() {
       if (v === -1) return `<td class="empty" title="no references to or from other rooms">—</td>`;
       const [lo, hi] = ranges[k] || [0, 1];
       const t = hi > lo ? (v - lo) / (hi - lo) : 0;
-      const shown = k === "dup" ? pct(v) : k === "loc" ? fmt(v) : k === "hotspot" ? fmt(Math.round(v)) : v;
+      const shown = k === "loc" || k === "dup_lines" ? fmt(v) : k === "hotspot" ? fmt(Math.round(v)) : v;
       const heat = dir === -1 ? 1 - t : t, shownF = k === "fit" || k === "resolved" ? pct(v) : shown;
       return `<td style="background:${dir ? warm(heat * 0.95) : "transparent"};color:${dir && heat > 0.62 ? "#fff" : "inherit"}">${shownF}</td>`;
     }).join("")}</tr>`;
   }).join("")}</tbody>`;
   T.querySelectorAll("th").forEach((th) => th.addEventListener("click", () => { const k = th.dataset.k; sortDir = k === sortKey ? -sortDir : -1; sortKey = k; table(); }));
-  T.querySelectorAll("tbody tr").forEach((tr) => tr.addEventListener("click", () => { select(tr.dataset.room); window.scrollTo({ top: 0, behavior: "smooth" }); }));
+  T.querySelectorAll("tbody tr").forEach((tr) => tr.addEventListener("click", () => { select(tr.dataset.room); drawer(true); window.scrollTo({ top: 0, behavior: "smooth" }); }));
 }
 function coupling() {
   const T = $("#coupling"), ids = IDS;
@@ -1571,6 +2259,7 @@ const cutParam = TIERS.findIndex((t) => t.id === params.get("cut"));
 if (cutParam >= 0) cut = cutParam;
 build(); legend(); cutUI(); resize(); setView(startView); table(); coupling();
 select(ROOMS[fromHash] ? fromHash : null);
+if (ROOMS[fromHash]) drawer(true);
 if (fromHash === "metrics") document.querySelector(".below").scrollIntoView();
 window.addEventListener("resize", resize);
 loop();
