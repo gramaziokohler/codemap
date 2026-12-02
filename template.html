@@ -35,72 +35,88 @@ a { color: inherit; }
 .fitnum b { font: 600 26px var(--sans); letter-spacing: -.02em; color: var(--ink); }
 .fitnum span { font: 11px var(--mono); color: var(--muted); }
 .sub-h { font: 600 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin: 12px 0 2px; }
-.cut { position: absolute; right: 18px; top: 64px; bottom: 44px; width: 168px; padding: 14px 12px 12px 12px; border-radius: 22px; user-select: none; z-index: 3; display: flex; flex-direction: column; }
-.cut .ttl { font: 600 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
-.cut .lever { position: relative; flex: 1; min-height: 160px; margin: 10px 0 8px; cursor: ns-resize; touch-action: none; }
+/* the right-hand column: the cross-section, the key under it */
+.side { position: absolute; right: 14px; top: 58px; bottom: 14px; width: 150px; display: flex; flex-direction: column; gap: 10px; z-index: 3; pointer-events: none; }
+.side > * { pointer-events: auto; }
+.cut { position: relative; flex: none; padding: 9px 10px 8px; border-radius: 18px; user-select: none; }
+.cut .ttl, .legend summary { display: flex; align-items: center; gap: 6px; font: 600 9.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+.cut .ttl .q { margin-left: auto; }
+.cut .lever { position: relative; height: calc(var(--n, 6) * 26px); margin-top: 6px; cursor: ns-resize; touch-action: none; }
 /* the rod the platforms are threaded on */
-.cut .rod { position: absolute; left: 20px; top: 8px; bottom: 8px; width: 8px; border-radius: 4px; background: linear-gradient(90deg, #ffffffcc, #d8cfc8 45%, #f4eee8 70%, #ffffffcc); box-shadow: inset 1px 1px 2px #7a4a4a40, inset -1px -1px 2px #ffffffb3, 0 0 0 1px #ffffff80; }
+.cut .rod { position: absolute; left: 14px; top: 6px; bottom: 6px; width: 6px; border-radius: 3px; background: linear-gradient(90deg, #ffffffcc, #d8cfc8 45%, #f4eee8 70%, #ffffffcc); box-shadow: inset 1px 1px 2px #7a4a4a40, inset -1px -1px 2px #ffffffb3, 0 0 0 1px #ffffff80; }
 .cut .stops { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; }
-.cut .stop { position: relative; display: flex; align-items: center; gap: 14px; height: 30px; padding: 0; border: 0; background: none; font: 500 12px var(--sans); color: var(--ink-2); cursor: pointer; text-align: left; }
-.cut .slab { position: relative; flex: none; width: 30px; height: 30px; margin-left: 9px; transform: scaleY(.5) rotate(45deg); border-radius: 4px; background: linear-gradient(135deg, #ffffffb3, transparent 60%), var(--c); box-shadow: 3px 3px 0 color-mix(in srgb, var(--c) 70%, #303038), 0 0 0 1px #ffffffa6 inset; transition: opacity var(--flight) var(--glide), filter var(--flight) var(--glide), box-shadow .6s; z-index: 1; }
-.cut .slab::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: #d8cfc8; box-shadow: inset 1px 1px 2px #7a4a4a66; } /* where the rod goes through */
-.cut .cap { flex: none; width: 16px; height: 16px; margin-left: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #e7dfd8); box-shadow: 1px 2px 4px #7a4a4a40, inset 0 0 0 1px #ffffffb3; z-index: 1; }
+.cut .stop { position: relative; display: flex; align-items: center; gap: 9px; height: 22px; padding: 0; border: 0; background: none; font: 500 11px var(--sans); color: var(--ink-2); cursor: pointer; text-align: left; white-space: nowrap; }
+.cut .slab { position: relative; flex: none; width: 20px; height: 20px; margin-left: 7px; transform: scaleY(.5) rotate(45deg); border-radius: 3px; background: linear-gradient(135deg, #ffffffb3, transparent 60%), var(--c); box-shadow: 2px 2px 0 color-mix(in srgb, var(--c) 70%, #303038), 0 0 0 1px #ffffffa6 inset; transition: opacity var(--flight) var(--glide), filter var(--flight) var(--glide), box-shadow .6s; z-index: 1; }
+.cut .slab::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #d8cfc8; box-shadow: inset 1px 1px 2px #7a4a4a66; } /* where the rod goes through */
+.cut .cap { flex: none; width: 12px; height: 12px; margin-left: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #e7dfd8); box-shadow: 1px 2px 4px #7a4a4a40, inset 0 0 0 1px #ffffffb3; z-index: 1; }
 .cut .stop.away .slab { opacity: .18; filter: grayscale(.6); }
 .cut .stop.away { color: var(--muted); text-decoration: line-through; text-decoration-color: #89838b80; }
 .cut .stop.below .slab { opacity: .5; }
 .cut .stop.below { color: var(--muted); }
 .cut .stop[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
-.cut .stop[aria-pressed="true"] .slab { box-shadow: 3px 3px 0 color-mix(in srgb, var(--c) 70%, #303038), 0 0 0 2px var(--orange), 0 0 14px #ee713880; }
+.cut .stop[aria-pressed="true"] .slab { box-shadow: 2px 2px 0 color-mix(in srgb, var(--c) 70%, #303038), 0 0 0 2px var(--orange), 0 0 10px #ee713880; }
 /* the handle: a glass grip round the rod, sliding to the tier the cut is at */
-.cut .knob { position: absolute; left: 6px; top: 0; width: 36px; height: 16px; border-radius: 8px; z-index: 2; pointer-events: none;
+.cut .knob { position: absolute; left: 4px; top: 0; width: 26px; height: 12px; border-radius: 6px; z-index: 2; pointer-events: none;
   background: radial-gradient(ellipse at 35% 25%, #ffffffe6, #ffd2bccc 45%, #ee7138e6 100%);
-  box-shadow: 0 4px 12px #c2432b59, inset 0 1px 1px #ffffffcc, inset 0 -2px 3px #c2432b66; transition: top var(--flight) var(--glide); }
-.cut .fill { position: absolute; left: 20px; top: 8px; width: 8px; height: 0; border-radius: 4px; z-index: 0; pointer-events: none; background: linear-gradient(180deg, #ee713833, #ee7138b3); transition: height var(--flight) var(--glide); }
+  box-shadow: 0 3px 9px #c2432b59, inset 0 1px 1px #ffffffcc, inset 0 -2px 3px #c2432b66; transition: top var(--flight) var(--glide); }
+.cut .fill { position: absolute; left: 14px; top: 6px; width: 6px; height: 0; border-radius: 3px; z-index: 0; pointer-events: none; background: linear-gradient(180deg, #ee713833, #ee7138b3); transition: height var(--flight) var(--glide); }
 .cut .fill.drag { transition: none; }
 .cut .stop > span:last-child { transition: color var(--flight) var(--glide); }
 .cut .knob.drag { transition: none; }
 :root { --flight: 1.6s; --glide: cubic-bezier(.65, 0, .35, 1); } /* easeInOutCubic, as the camera */
 .cut.off { opacity: .45; pointer-events: none; }
-.cut .note { font: 10.5px/1.35 var(--sans); color: var(--muted); }
-.hud { position: absolute; left: 24px; top: 20px; right: 200px; pointer-events: none; z-index: 2; }
+/* the title and the toolbar */
+.hud { position: absolute; left: 20px; top: 14px; right: 180px; pointer-events: none; z-index: 2; }
 .hud > * { pointer-events: auto; }
-.eyebrow { font: 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
-h1 { font-weight: 600; font-size: 28px; letter-spacing: -.02em; margin: 6px 0 10px; color: #fff; text-shadow: 0 1px 12px #c0705a55; }
-.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
-.controls .grp { display: inline-flex; align-items: center; gap: 10px; }
-.controls .lbl { font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); margin-right: -6px; }
-.tabs { display: inline-flex; gap: 3px; padding: 3px; border-radius: 9px; background: #ffffff40; backdrop-filter: blur(6px); }
-.tabs button { border: 0; background: none; padding: 5px 11px; border-radius: 6px; color: var(--ink-2); font: 500 12px var(--sans); cursor: pointer; }
-.slider { width: 110px; accent-color: var(--orange); cursor: pointer; }
-.tabs button[aria-pressed="true"] { background: #fff6ee; color: var(--ink); box-shadow: 0 1px 2px #0001; }
-.legend { position: absolute; left: 24px; bottom: 18px; max-width: 600px; background: #fffdf8e6; border: 1px solid #0000000f; border-radius: 10px; padding: 10px 12px; font: 11px/1.5 var(--sans); color: var(--ink-2); box-shadow: 0 6px 24px #0001; }
-.legend b { color: var(--ink); }
-.legend .scale { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 6px; font: 11px var(--mono); }
-.legend .ramp { display: inline-block; width: 120px; height: 9px; border-radius: 2px; vertical-align: -1px; margin: 0 6px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
-.legend .sym { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 11px var(--mono); }
-.legend .hd { margin: 9px 0 3px; font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
-.legend .hd .note { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); margin-left: 6px; }
-.legend .layers { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; }
-.legend .lay { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 5px; padding: 2px 4px; border-radius: 6px; cursor: pointer; font: 11px var(--mono); color: var(--ink-2); }
-.legend .lay:hover { background: #0000000a; }
+.titlebar { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.eyebrow { font: 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+h1 { font-weight: 600; font-size: 20px; letter-spacing: -.02em; margin: 0; color: #fff; text-shadow: 0 1px 12px #c0705a55; }
+.controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; }
+.controls .tabs { display: inline-flex; gap: 2px; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.controls .sep { width: 1px; height: 18px; margin: 0 5px; background: #30303824; }
+.controls button { position: relative; display: inline-grid; place-items: center; width: 30px; height: 28px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink-2); cursor: pointer; }
+.controls svg, .panel-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.controls .op { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 7px; color: var(--ink-2); }
+.controls #cyc-btn { display: inline-flex; gap: 5px; width: auto; padding: 0 8px; font: 600 11px var(--mono); }
+.controls .tabs button[aria-pressed="true"], .controls #cyc-btn[aria-pressed="true"] { color: var(--orange-2); background: #ffffff8c; box-shadow: var(--press); }
+.controls button:not([aria-pressed="true"]):hover { color: var(--ink); background: #ffffff4d; }
+.slider { width: 64px; accent-color: var(--orange); cursor: pointer; }
+/* quick tooltips for the toolbar's icons */
+[data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 8px; border-radius: 7px; background: #303038eb; color: #fff; font: 500 11px/1.3 var(--sans); letter-spacing: 0; text-transform: none; pointer-events: none; z-index: 9; }
+.panel-btn[data-tip]:hover::after, .help-btn[data-tip]:hover::after { left: auto; right: 0; transform: none; }
+/* the key: one short word per row, a ? for what it means */
+.legend { position: relative; flex: 0 1 auto; min-height: 0; overflow: auto; padding: 9px 8px 8px; border-radius: 18px; font: 11px/1.35 var(--mono); color: var(--ink-2); scrollbar-width: thin; }
+.legend summary { list-style: none; cursor: pointer; padding: 0 2px; }
+.legend summary::-webkit-details-marker { display: none; }
+.legend summary::after { content: "▾"; margin-left: auto; font-size: 10px; }
+.legend details:not([open]) summary::after { content: "▸"; }
+.legend .hd { display: flex; align-items: center; gap: 4px; margin: 9px 2px 3px; font: 600 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.legend .hd .q { margin-left: auto; }
+.legend .row, .legend .key { display: flex; align-items: center; gap: 3px; }
+.legend .key { gap: 6px; padding: 1px 4px; }
+.legend .key span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend .lay { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 6px; cursor: pointer; }
+.legend .lay:hover { background: #0000000d; }
 .legend .lay:focus-visible { outline: 2px solid var(--ink-2); }
-.legend .lay i { margin: 0; flex: none; }
-.legend .lay .m { color: var(--muted); }
-.legend .lay .cnt { margin-left: auto; padding-left: 6px; color: var(--muted); white-space: nowrap; }
-.legend .lay .ck { flex: none; width: 11px; height: 11px; border: 1px solid var(--ink-2); border-radius: 3px; display: inline-grid; place-items: center; font-size: 9px; line-height: 1; }
-.legend .lay[aria-pressed="true"] .ck { background: var(--ink); border-color: var(--ink); color: #fff; }
-.legend .lay[aria-pressed="true"] .ck::after { content: "✓"; }
-.legend .lay[aria-pressed="false"] { opacity: .5; }
-.legend .lay[aria-pressed="false"] span:not(.ck):not(.cnt) { text-decoration: line-through; }
-.legend .lay-sub { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 0 4px 2px 34px; font: 11px var(--mono); color: var(--muted); }
-.legend .lay-sub input { width: 110px; accent-color: #1a9e97; }
-.legend summary { cursor: pointer; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
-.panel-btn { position: absolute; right: 58px; top: 18px; height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid #0000001a; background: #fffdf8cc; color: var(--ink-2); font: 500 12px var(--sans); cursor: pointer; backdrop-filter: blur(6px); }
+.legend .lay .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.legend .lay .cnt { margin-left: auto; font-size: 10px; color: var(--muted); }
+.legend .lay[aria-pressed="false"] { opacity: .4; }
+.legend .lay[aria-pressed="false"] .nm { text-decoration: line-through; }
+.legend i { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.legend .ramp { height: 8px; margin: 3px 4px 1px; border-radius: 2px; }
+.legend .ends { display: flex; justify-content: space-between; padding: 0 4px; font-size: 10px; color: var(--muted); }
+.legend .lay-sub { display: flex; align-items: center; gap: 4px; padding: 0 4px 2px 20px; font-size: 10px; color: var(--muted); }
+.legend .lay-sub input { width: 0; flex: 1; accent-color: #1a9e97; }
+.q { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #0000001f; background: #ffffff59; color: var(--muted); font: 600 9px/1 var(--sans); letter-spacing: 0; cursor: help; user-select: none; }
+.q:hover, .q:focus-visible, .q.on { background: var(--ink-2); border-color: var(--ink-2); color: #fff; outline: none; }
+.pop { position: absolute; z-index: 8; width: 230px; padding: 8px 11px; font: 12px/1.45 var(--sans); color: var(--ink-2); pointer-events: none; display: none; }
+.pop.on { display: block; }
+.pop b { color: var(--ink); }
+.panel-btn { position: absolute; right: 52px; top: 14px; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid #0000001a; background: #fffdf8cc; color: var(--ink-2); font: 500 12px var(--sans); cursor: pointer; backdrop-filter: blur(6px); }
 .panel-btn:hover, .panel-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--orange); }
-.help-btn { position: absolute; right: 18px; top: 18px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #0000001a; background: #fffdf8cc; color: var(--ink-2); font: 600 14px var(--sans); cursor: pointer; backdrop-filter: blur(6px); }
+.help-btn { position: absolute; right: 14px; top: 14px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #0000001a; background: #fffdf8cc; color: var(--ink-2); font: 600 14px var(--sans); cursor: pointer; backdrop-filter: blur(6px); }
 .help-btn:hover, .help-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--orange); }
-.help { position: absolute; right: 200px; top: 18px; width: min(440px, calc(100% - 36px)); max-height: calc(100% - 90px); overflow: auto; background: #fffdf8f5; border: 1px solid #0000000f; border-radius: 12px; padding: 14px 16px; font: 12.5px/1.55 var(--sans); color: var(--ink-2); box-shadow: 0 12px 40px #0002; display: none; z-index: 4; }
+.help { position: absolute; right: 178px; top: 58px; width: min(440px, calc(100% - 36px)); max-height: calc(100% - 90px); overflow: auto; background: #fffdf8f5; border: 1px solid #0000000f; border-radius: 12px; padding: 14px 16px; font: 12.5px/1.55 var(--sans); color: var(--ink-2); box-shadow: 0 12px 40px #0002; display: none; z-index: 4; }
 .help.open { display: block; }
 .help p { margin: 0 0 9px; }
 .help b { color: var(--ink); }
@@ -117,10 +133,10 @@ h1 { font-weight: 600; font-size: 28px; letter-spacing: -.02em; margin: 6px 0 10
 .cyc .path { margin-top: 6px; color: #c2432b; font: 12px/1.6 var(--mono); }
 .cyc .path a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted #c2432b; }
 .cyc .path a:hover { color: #c2432b; }
-.hint { position: absolute; right: 18px; bottom: 14px; font: 11px var(--mono); color: var(--ink-2); }
+.hint { position: absolute; left: 22px; bottom: 12px; right: 180px; pointer-events: none; font: 11px var(--mono); color: var(--ink-2); }
 .tip { position: absolute; left: 24px; bottom: 18px; pointer-events: none; background: #fffdf8f2; border: 1px solid #0000000f; border-radius: 10px; padding: 10px 12px; font: 12px/1.5 var(--sans); box-shadow: 0 6px 24px #0001; max-width: 520px; display: none; z-index: 5; }
 .tip.on { display: block; }
-.world.hovering .legend { visibility: hidden; }
+.world.hovering .hint { visibility: hidden; }
 .tip b { display: block; margin-bottom: 2px; }
 .tip .k { font: 11px var(--mono); color: var(--muted); }
 
@@ -196,11 +212,12 @@ footer { font: 11px var(--mono); color: var(--muted); margin-top: 30px; }
   --raise: 8px 8px 22px #8a4f4a26, -6px -6px 16px #ffffff33;
   --press: inset 3px 3px 7px #7a4a4a2e, inset -3px -3px 7px #ffffff99;
 }
-.glass, .tabs, .legend, .cut, .help, .tip, .help-btn, .panel-btn, .drawer .close {
+.glass, .tabs, .legend, .cut, .help, .tip, .pop, .help-btn, .panel-btn, .drawer .close {
   background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--raise);
   backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
 }
-.legend, .tip, .help { background: var(--glass-strong); border-radius: 18px; }
+.tip, .help, .pop { background: var(--glass-strong); border-radius: 18px; }
+.pop { border-radius: 12px; }
 .tabs { border-radius: 14px; padding: 4px; gap: 4px; }
 .tabs button { border-radius: 10px; transition: background .2s, box-shadow .2s, color .2s; }
 .tabs button:hover { color: var(--ink); background: #ffffff33; }
@@ -212,9 +229,9 @@ footer { font: 11px var(--mono); color: var(--muted); margin-top: 30px; }
 .panel .btn { background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: 4px 4px 10px #8a4f4a1f, -3px -3px 8px #ffffff80; border-radius: 10px; }
 .panel .btn:hover { box-shadow: var(--press); border-color: var(--glass-edge); }
 /* the platforms slider: a glass groove, a glass knob */
-.slider { -webkit-appearance: none; appearance: none; height: 10px; border-radius: 5px; background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--press); }
-.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ffffffe6, #ffd2bccc 45%, #ee7138e6); box-shadow: 0 3px 8px #c2432b59, inset 0 1px 1px #ffffffcc; }
-.slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ffffffe6, #ffd2bccc 45%, #ee7138e6); box-shadow: 0 3px 8px #c2432b59; }
+.slider { -webkit-appearance: none; appearance: none; height: 8px; border-radius: 4px; background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--press); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ffffffe6, #ffd2bccc 45%, #ee7138e6); box-shadow: 0 3px 8px #c2432b59, inset 0 1px 1px #ffffffcc; }
+.slider::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ffffffe6, #ffd2bccc 45%, #ee7138e6); box-shadow: 0 3px 8px #c2432b59; }
 </style>
 </head>
 <body>
@@ -223,22 +240,28 @@ footer { font: 11px var(--mono); color: var(--muted); margin-top: 30px; }
     <canvas id="gl"></canvas>
     <div class="labels" id="labels"></div>
     <div class="hud">
-      <div class="eyebrow" id="eyebrow"></div>
-      <h1>Spatialized code</h1>
-      <div class="controls">
-        <span class="grp"><span class="lbl">Rooms</span><div class="tabs" id="group-tabs"><button data-g="room" aria-pressed="true" title="files that depend on each other and change together">By dependencies</button><button data-g="folder" title="the folders the code is filed in">By folders</button></div></span>
-        <span class="grp"><span class="lbl">Form</span><div class="tabs" id="form-tabs"><button data-f="pits" aria-pressed="true" title="rooms as pits below the platform">Pits</button><button data-f="buildings" title="rooms as buildings on the platform, every link a pipe">Buildings</button></div></span>
-        <span class="grp"><span class="lbl">View</span><div class="tabs" id="view-tabs"><button data-v="top">Top</button><button data-v="axo" aria-pressed="true">Axonometric</button><button data-v="persp">Perspective</button><button data-v="front">Front</button></div></span>
-        <span class="grp"><span class="lbl">Strata</span><div class="tabs" id="color-tabs"><button data-c="lang" aria-pressed="true">Language</button><button data-c="folder">Folder</button><button data-c="churn">Recent changes</button><button data-c="dup">Duplication</button><button data-c="cx">Complexity</button></div></span>
-        <span class="grp"><span class="lbl">Platforms</span><input type="range" class="slider" id="slab-op" min="0.1" max="1" step="0.05" value="0.95" aria-label="Platform opacity" title="how solid the platforms are: lower to see through them"></span>
-        <span class="grp" id="cyc-grp" style="display:none"><span class="lbl">Cycles</span><div class="tabs"><button id="cyc-btn" aria-pressed="false" aria-controls="cyc" title="browse the dependency cycles, one loop at a time"></button></div></span>
+      <div class="titlebar"><h1>Spatialized code</h1><span class="eyebrow" id="eyebrow"></span></div>
+      <div class="controls glass">
+        <div class="tabs" id="group-tabs" role="group" aria-label="Rooms"><button data-g="room" aria-pressed="true" aria-label="Rooms by dependencies" data-tip="Rooms by dependencies"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="7" cy="12" r="2"/><path d="M6 4.3l4 .4M4.6 5.9l1.6 4.2M11 6.7l-2.9 3.7"/></svg></button><button data-g="folder" aria-label="Rooms by folders" data-tip="Rooms by folders"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h4.5l1.5 1.5h7v8h-13z"/></svg></button></div>
+        <span class="sep"></span>
+        <div class="tabs" id="form-tabs" role="group" aria-label="Form"><button data-f="pits" aria-pressed="true" aria-label="Pits below the platform" data-tip="Pits below the platform"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5.5h4v8h6v-8h4"/><path d="M5 8.5h6M5 11h6"/></svg></button><button data-f="buildings" aria-label="Buildings, links as pipes" data-tip="Buildings, links as pipes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14h14"/><path d="M3 14V7h4v7M8.5 14V2.5H13V14"/><path d="M10.2 5h1.2M10.2 8h1.2M10.2 11h1.2"/></svg></button></div>
+        <span class="sep"></span>
+        <div class="tabs" id="view-tabs" role="group" aria-label="View"><button data-v="top" aria-label="Top view" data-tip="Top view"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1.5"/><rect x="5.5" y="5.5" width="5" height="5" rx=".5"/></svg></button><button data-v="axo" aria-pressed="true" aria-label="Axonometric" data-tip="Axonometric"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l6 3.2v6.6L8 14.5l-6-3.2V4.7z"/><path d="M2 4.7l6 3.2 6-3.2M8 7.9v6.6"/></svg></button><button data-v="persp" aria-label="Perspective" data-tip="Perspective"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5l5 4.5h3l5-4.5M1.5 13.5l5-4.5h3l5 4.5"/><path d="M6.5 7v2M9.5 7v2"/></svg></button><button data-v="front" aria-label="Front view" data-tip="Front view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14h14"/><rect x="2.5" y="3" width="11" height="2.5" rx=".5"/><rect x="2.5" y="7.5" width="11" height="2.5" rx=".5"/><path d="M5 10v4M11 10v4"/></svg></button></div>
+        <span class="sep"></span>
+        <div class="tabs" id="color-tabs" role="group" aria-label="Colour"><button data-c="lang" aria-pressed="true" aria-label="Colour: language" data-tip="Colour: language"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5L1.5 8l4 4.5M10.5 3.5l4 4.5-4 4.5"/></svg></button><button data-c="folder" aria-label="Colour: folder" data-tip="Colour: folder"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2v9.5h4M2.5 5.5h4"/><rect x="7.5" y="3.5" width="6.5" height="4" rx="1"/><rect x="7.5" y="9.5" width="6.5" height="4" rx="1"/></svg></button><button data-c="churn" aria-label="Colour: recent changes" data-tip="Colour: recent changes"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.5V8l2.5 1.6"/></svg></button><button data-c="dup" aria-label="Colour: duplication" data-tip="Colour: duplication"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="8.5" height="8.5" rx="1.5"/><path d="M12.5 6h1a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-1"/></svg></button><button data-c="cx" aria-label="Colour: complexity" data-tip="Colour: complexity"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.5l3.5-5 3 3 3.5-7 3 5"/></svg></button></div>
+        <span class="sep"></span>
+        <label class="op" data-tip="Platform opacity"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l6.5 3L8 7.8l-6.5-3z"/><path d="M1.5 8L8 11l6.5-3M1.5 11.2L8 14.2l6.5-3"/></svg><input type="range" class="slider" id="slab-op" min="0.1" max="1" step="0.05" value="0.95" aria-label="Platform opacity"></label>
+        <span id="cyc-grp" style="display:none"><span class="sep"></span><button id="cyc-btn" aria-pressed="false" aria-controls="cyc" data-tip="Browse the dependency cycles"></button></span>
       </div>
       <div class="cyc glass" id="cyc" role="dialog" aria-label="Dependency cycles"></div>
     </div>
-    <div class="legend" id="legend"></div>
-    <div class="cut glass" id="cut" role="slider" aria-label="Cross-section: the tier the cut is at" tabindex="0"><div class="ttl">Cross-section</div><div class="lever" id="cut-lever"><div class="rod"></div><div class="fill" id="cut-fill"></div><div class="stops" id="cut-track"></div><div class="knob" id="cut-knob"></div></div><div class="note" id="cut-note"></div></div>
-    <button class="panel-btn" id="panel-btn" aria-expanded="false" aria-controls="drawer" title="Overview and the selected room's numbers">Overview</button>
-    <button class="help-btn" id="help-btn" aria-expanded="false" aria-controls="help" title="How to read the map">?</button>
+    <div class="side">
+      <div class="cut glass" id="cut" role="slider" aria-label="Cross-section: the tier the cut is at" tabindex="0"><div class="ttl">Section<span class="q" tabindex="0" data-about="&lt;b&gt;Cross-section&lt;/b&gt;: cut the stack at a tier. Above it: cut away; that tier: solid; below: ghosted. Drag the handle, click a tier, or Alt + scroll.">?</span></div><div class="lever" id="cut-lever"><div class="rod"></div><div class="fill" id="cut-fill"></div><div class="stops" id="cut-track"></div><div class="knob" id="cut-knob"></div></div></div>
+      <div class="legend glass" id="legend"></div>
+    </div>
+    <div class="pop" id="pop" role="tooltip"></div>
+    <button class="panel-btn" id="panel-btn" aria-expanded="false" aria-controls="drawer" aria-label="Overview" data-tip="Overview and the selected room"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M10 2.5v11M11.8 5.5h1M11.8 7.5h1"/></svg></button>
+    <button class="help-btn" id="help-btn" aria-expanded="false" aria-controls="help" aria-label="How to read the map" data-tip="How to read the map">?</button>
     <div class="help" id="help" role="dialog" aria-label="How to read the map">
       <p><b>Platforms</b> are the architecture's tiers, top to bottom: presentation, application, domain, data, integration. Each file is sorted into one by what its code uses (UI, HTTP or a command line, nothing but logic, storage, another program's API); where the code shows nothing, its path decides; <code>[tiers]</code> in the config overrides both. A platform's size comes in steps and grows with the files on it. Its rooms stand on the plots of a street grid, the same on every platform, near the rooms they work with.</p>
       <p><b>Rooms</b> are openings in a platform. <b>By dependencies</b>: files of one tier that depend on each other and change together, whatever folder they are in. <b>By folders</b>: the folders the code is filed in, a big folder split into its sub-folders; the plots of a component's rooms are tinted. A component sits near the same spot on every platform and in both views. Switch between them and watch the files move: a folder that is one thing moves as a block, a folder that is several things scatters.</p>
@@ -246,11 +269,12 @@ footer { font: 11px var(--mono); color: var(--muted); margin-top: 30px; }
       <p><b>Strata</b>: below each opening hangs a pit, as deep as the room's code. Every band on the pit's walls is one file, as thick as its share of the room's lines, the biggest on top; it darkens with depth. Its colour is chosen above (language, recent changes, duplication, complexity).</p>
       <p><b>Form</b>: as <b>buildings</b>, each room stands on its platform instead, as high as its pit would be deep; a floor is a file, the biggest at the bottom, and every dependency is a <b>pipe</b>, in the streets of a platform, each in its own lane, and down onto the roofs between platforms, across each gap just over the roofs below; a pipe that passes a platform goes down beside it or through a hole in it, never through a building. The marks below are on the roofs.</p>
       <p><b>Corridors</b> on a platform, <b>tubes</b> between platforms carry the dependencies between rooms, wider for more; red where two rooms depend on each other, dashed lavender where they only change together. On a one-way dependency <b>yellow beads</b> run from the room that is used to the room that uses it (the dependency to its dependent, the way its code is supplied and a change spreads); a mutual one has none.</p>
-      <p>On a room's floor: <b>pins</b> are magic values, <b>hatching</b> a lot of copied code (50 lines or more, and at least 8% of the room), <b>dark discs</b> swallowed errors, an <b>orange cone</b> a layer violation; a <b>dashed red rim</b> a dependency cycle (<b>Cycles</b>, by the tabs, browses them one loop at a time: the loop turns red, <b>red beads</b> running round it; a cycle's loops are a few that together take in all its rooms, each bringing in a room the ones before it did not, the strongest first); warm glass a hotspot. <b>Thin teal arcs</b> tie the floors of two files that hold copies of the same code (in pits: their bands, under the platform), thicker for more shared lines; point at one to see the files and lines. A clone is a run of about 60 tokens (5 lines or more) found elsewhere with the same names; only numbers and strings may differ.</p>
-      <p><b>Legend</b> (bottom left): click a row to show or hide that layer of the map; the choice is kept for your next visit.</p>
+      <p>On a room's floor: <b>pins</b> are magic values, <b>hatching</b> a lot of copied code (50 lines or more, and at least 8% of the room), <b>rubbish bins</b> swallowed errors, an <b>orange cone</b> a layer violation; a <b>dashed red rim</b> a dependency cycle (the <b>cycles</b> button at the end of the toolbar browses them one loop at a time: the loop turns red, <b>red beads</b> running round it; a cycle's loops are a few that together take in all its rooms, each bringing in a room the ones before it did not, the strongest first); warm glass a hotspot. <b>Thin teal arcs</b> tie the floors of two files that hold copies of the same code (in pits: their bands, under the platform), thicker for more shared lines; point at one to see the files and lines. A clone is a run of about 60 tokens (5 lines or more) found elsewhere with the same names; only numbers and strings may differ.</p>
+      <p><b>Toolbar</b> (top left), from left to right: rooms by dependencies or by folders; pits or buildings; the view; the colour of the strata; how solid the platforms are; the dependency cycles. Point at an icon for its name.</p>
+      <p><b>Legend</b> (right, under the cross-section): click a row to show or hide that layer of the map, the choice kept for your next visit; point at its <b>?</b> for what it means.</p>
       <p><b>Cross-section</b> (right): cut the stack at a tier. The tiers above it are cut away, that tier is solid, the ones below are ghosted. Alt + scroll moves the cut.</p>
-      <p><b>Platforms</b> (the slider by the tabs): how solid the slabs are. Lower it to see the buildings and pipes under a platform.</p>
-      <p><b>Names</b> are written along the top of a building's facades, or on the floor of a pit; zoom in when they are too small to show. The panel on the right (<b>Overview</b>, top right) opens when a room is clicked; Esc closes it. The hovered room's numbers show in the bottom-left corner.</p>
+      <p><b>Platforms</b> (the slider in the toolbar): how solid the slabs are. Lower it to see the buildings and pipes under a platform.</p>
+      <p><b>Names</b> are written along the top of a building's facades, or on the floor of a pit; zoom in when they are too small to show. The panel on the right (the panel icon, top right) opens when a room is clicked; Esc closes it. The hovered room's numbers show in the bottom-left corner.</p>
       <p>Hover a room for its numbers, click it for its files and findings, double-click it for its class diagram. The metrics table and the coupling matrix are below the map.</p>
     </div>
     <div class="hint" id="hint"></div>
@@ -406,7 +430,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(-40, 80
 let root = null, content = null, camera = null, controls = null;
 const pickables = [], labelEls = [], linkObjs = [], standing = [];
 // the legend's layers, each shown or hidden (kept between visits); LAYERED: the marks on rooms, by layer
-const LAYERS = ["deps", "cochange", "beads", "clones", "names", "magic", "dup", "swallowed", "violation", "cycle", "hotspot"];
+const LAYERS = ["deps", "cochange", "beads", "clones", "names", "classes", "maze", "magic", "dup", "swallowed", "violation", "cycle", "hotspot"];
 const REBUILD = new Set(["cycle", "hotspot"]); // baked into the rooms' geometry: shown or hidden by building again
 const SHOW = Object.fromEntries(LAYERS.map((k) => [k, true]));
 try { Object.assign(SHOW, JSON.parse(localStorage.getItem("codemap.layers") || "{}")); } catch (e) { /* private mode: defaults */ }
@@ -738,6 +762,41 @@ function building(rid, files, total) {
   m.position.copy(o); m.userData.rid = rid; m.userData.floors = spans; m.userData.box = [x0, y0, x1, y1]; content.add(m); pickables.push(m);
   const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seams), new THREE.LineBasicMaterial({ color: "#3b3644", transparent: true, opacity: 0.4 }));
   lines.position.copy(o); content.add(lines);
+  // a lit window per class, on the floor of the file that declares it: the front first, then the right side, the
+  // back, the left; a floor too thin for a window shows none
+  const win = [], ww = 0.36, step = 0.6, e = 0.02;
+  for (const { f, za, zb } of spans) {
+    const n = f.rest ? rest.reduce((s, q) => s + (q.classes || 0), 0) : f.classes || 0, wh = Math.min(0.46, (zb - za) * 0.6);
+    if (!n || wh < 0.06) continue;
+    const lo = (za + zb - wh) / 2, hi = lo + wh;
+    let left = n;
+    for (const [len, end] of [
+      [r.w, (u) => [[x0 + u, y1 + e], [x0 + u + ww, y1 + e]]],
+      [r.h, (u) => [[x1 + e, y1 - u], [x1 + e, y1 - u - ww]]],
+      [r.w, (u) => [[x1 - u, y0 - e], [x1 - u - ww, y0 - e]]],
+      [r.h, (u) => [[x0 - e, y0 + u], [x0 - e, y0 + u + ww]]],
+    ]) {
+      const k = Math.min(left, Math.floor((len - 0.3) / step));
+      if (k <= 0) continue;
+      const start = (len - (k - 1) * step - ww) / 2;
+      for (let i = 0; i < k; i++) {
+        const [[ax, ay], [bx, by]] = end(start + i * step);
+        for (const p of [[ax, lo, ay], [bx, lo, by], [bx, hi, by], [ax, lo, ay], [bx, hi, by], [ax, hi, ay]]) win.push(...p);
+      }
+      left -= k;
+    }
+  }
+  if (win.length) {
+    const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(win, 3));
+    const wm = new THREE.Mesh(wg, new THREE.MeshBasicMaterial({ color: "#ffd27a", side: THREE.DoubleSide }));
+    wm.position.copy(o); content.add(tag(wm, "classes"));
+  }
+  // the average complexity of its functions: a maze plaque low on the front facade, denser the more paths
+  const grade = mazeGrade(r.cx_avg);
+  if (grade) {
+    const s = Math.min(1.5, r.w * 0.7, H * 0.45), plaque = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map: MAZES[grade - 1].tex }));
+    plaque.position.copy(at(r.tier, x0 + Math.min(0.25 + s / 2, r.w / 2), y1 + 0.05, 0.25 + s / 2)); content.add(tag(plaque, "maze"));
+  }
   marks(rid, H);
 }
 const heat = (r) => !SHOW.hotspot ? 0 : Math.min(0.6, r.hotspot / Math.max(...IDS.map((i) => ROOMS[i].hotspot || 0.01)));
@@ -755,19 +814,18 @@ function marks(rid, H) {
   const rim = new THREE.Line(new THREE.BufferGeometry().setFromPoints([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(([x, y]) => at(t, x, y, H + 0.05))),
     r.cycle != null && SHOW.cycle ? new THREE.LineDashedMaterial({ color: "#c2432b", dashSize: 0.6, gapSize: 0.35 }) : new THREE.LineBasicMaterial({ color: "#8d857f" }));
   rim.computeLineDistances(); content.add(rim);
-  // magic values: pins; swallowed errors: dark discs; a layer violation: a traffic cone
+  // magic values: pins; swallowed errors: rubbish bins; a layer violation: a traffic cone
   const rand = rnd(hashStr(rid) % 2147483646 + 1);
   const pinMat = new THREE.MeshLambertMaterial({ color: "#c2432b" }), stemMat = new THREE.LineBasicMaterial({ color: "#5d5660" });
   for (let i = 0; i < Math.min(14, Math.round(r.magic_kloc / 10)); i++) {
     const px = x0 + 0.5 + rand() * (r.w - 1), py = y0 + 0.5 + rand() * (r.h - 1);
-    content.add(tag(new THREE.Line(new THREE.BufferGeometry().setFromPoints([at(t, px, py, H + 0.05), at(t, px, py, H + 1.0)]), stemMat), "magic"));
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), pinMat); s.position.copy(at(t, px, py, H + 1.0)); content.add(tag(s, "magic"));
+    content.add(tag(new THREE.Line(new THREE.BufferGeometry().setFromPoints([at(t, px, py, H + 0.05), at(t, px, py, H + 1.6)]), stemMat), "magic"));
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), pinMat); s.position.copy(at(t, px, py, H + 1.6)); content.add(tag(s, "magic"));
   }
   for (let i = 0; i < Math.min(10, r.swallowed_n); i++) {
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.3, 16), new THREE.MeshBasicMaterial({ color: "#37353d", transparent: true, opacity: 0.75, depthWrite: false }));
-    disc.rotation.x = -Math.PI / 2; disc.position.copy(at(t, x0 + 0.5 + rand() * (r.w - 1), y0 + 0.5 + rand() * (r.h - 1), H + 0.06)); content.add(tag(disc, "swallowed"));
+    content.add(tag(rubbishBin(at(t, x0 + 0.5 + rand() * (r.w - 1), y0 + 0.5 + rand() * (r.h - 1), H + 0.02)), "swallowed"));
   }
-  if (r.violations_n) content.add(tag(trafficCone(at(t, x1 - 0.6, y0 + 0.6, H + 0.02)), "violation"));
+  if (r.violations_n) content.add(tag(trafficCone(at(t, x1 - 0.95, y0 + 0.95, H + 0.02)), "violation"));
   // its name: on a building, along the top of each facade (seen only from outside, so never mirrored); in a pit,
   // flat on the floor of the opening
   const put = (L, pos) => { if (!L) return; L.mesh.position.copy(pos); content.add(L.mesh); labelEls.push({ flat: L.mesh, h: L.h, p: L.mesh.position, rid }); };
@@ -795,6 +853,47 @@ function trafficCone(pos) {
     const band = new THREE.Mesh(new THREE.CylinderGeometry(rAt(b * h) + 0.01, rAt(a * h) + 0.01, (b - a) * h, 20), CONE.white);
     band.position.y = base + ((a + b) / 2) * h; g.add(band);
   }
+  g.position.copy(pos); g.scale.setScalar(2);
+  return g;
+}
+// a room's average complexity as a maze (cyclomatic complexity counts the paths through code): grade 1 from an
+// average of 4, 2 from 7, 3 from 10; each maze carved once, the same on every visit
+const MAZE_STEPS = [4, 7, 10];
+const mazeGrade = (avg) => MAZE_STEPS.filter((s) => avg >= s).length;
+const MAZES = [3, 5, 8].map((n, gi) => {
+  const px = 192, pad = 18, cell = (px - 2 * pad) / n, c = document.createElement("canvas"), x = c.getContext("2d"), rand = rnd(97 + gi * 31);
+  c.width = c.height = px;
+  x.fillStyle = "#f7f3ec"; x.fillRect(0, 0, px, px);
+  x.strokeStyle = "#3b3644"; x.lineWidth = 7; x.strokeRect(3.5, 3.5, px - 7, px - 7);
+  // carve: a depth-first walk that knocks out the wall to each unseen neighbour
+  const open = new Set(), seen = new Set([0]), stack = [0], key = (a, b) => Math.min(a, b) + ":" + Math.max(a, b);
+  while (stack.length) {
+    const i = stack[stack.length - 1], cx = i % n, cy = Math.floor(i / n);
+    const next = [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n && !seen.has(b * n + a));
+    if (!next.length) { stack.pop(); continue; }
+    const [a, b] = next[Math.floor(rand() * next.length)], j = b * n + a;
+    open.add(key(i, j)); seen.add(j); stack.push(j);
+  }
+  x.lineWidth = Math.max(3, 9 - n * 0.6); x.lineCap = "square"; x.beginPath();
+  for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
+    const i = cy * n + cx, X = pad + cx * cell, Y = pad + cy * cell;
+    if (cx < n - 1 && !open.has(key(i, i + 1))) { x.moveTo(X + cell, Y); x.lineTo(X + cell, Y + cell); }
+    if (cy < n - 1 && !open.has(key(i, i + n))) { x.moveTo(X, Y + cell); x.lineTo(X + cell, Y + cell); }
+  }
+  // the outer wall, open at the entrance (top left) and the exit (bottom right)
+  x.moveTo(pad + cell, pad); x.lineTo(px - pad, pad); x.lineTo(px - pad, px - pad - cell);
+  x.moveTo(px - pad - cell, px - pad); x.lineTo(pad, px - pad); x.lineTo(pad, pad);
+  x.stroke();
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+  return { tex, url: c.toDataURL() };
+});
+// a swallowed error: a rubbish bin (the error thrown away): a body narrowing to its foot, a lid with a lip, a handle
+const BIN = { body: new THREE.MeshLambertMaterial({ color: "#7a7682" }), lid: new THREE.MeshLambertMaterial({ color: "#9c98a3" }) };
+function rubbishBin(pos) {
+  const g = new THREE.Group(), h = 0.7;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, h, 16), BIN.body); body.position.y = h / 2; g.add(body);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.33, 0.07, 16), BIN.lid); lid.position.y = h + 0.035; g.add(lid);
+  const knob = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 12, Math.PI), BIN.lid); knob.position.y = h + 0.07; g.add(knob);
   g.position.copy(pos);
   return g;
 }
@@ -945,7 +1044,8 @@ function cycleCard() { // the Cycles button, and the card it opens: which cycle,
   const el = $("#cyc"), n = CYC.groups.length;
   $("#cyc-grp").style.display = n ? "" : "none";
   $("#cyc-btn").setAttribute("aria-pressed", CYC.open);
-  $("#cyc-btn").textContent = `${n} ${n === 1 ? "cycle" : "cycles"} · ${CYC.groups.reduce((s, G) => s + G.loops.length, 0)} loops`;
+  $("#cyc-btn").innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M12.2 1.5v3h-3"/></svg>${n}`;
+  $("#cyc-btn").dataset.tip = `${n} ${n === 1 ? "cycle" : "cycles"} · ${CYC.groups.reduce((s, G) => s + G.loops.length, 0)} loops: browse them`;
   el.classList.toggle("on", CYC.open && n > 0);
   if (!CYC.open || !n) return;
   const G = CYC.groups[CYC.g], loop = G.loops[CYC.l];
@@ -1676,41 +1776,62 @@ canvas.addEventListener("click", (e) => { if (down && Math.hypot(e.clientX - dow
 canvas.addEventListener("dblclick", (e) => { const rid = pick(e); if (rid) openClasses(rid); });
 
 // ------------------------------------------------------------------ legend
+// a vertical key on the right: a word per row, its count, and a ? that says what it means
 function legend() {
-  const strata = colorBy === "folder"
-    ? `<div class="scale">${COMPS.slice(0, 14).map((c) => `<span title="${esc(c)}"><i style="background:${compColor(c)}"></i>${esc(compName(c))}</span>`).join("")}${COMPS.length > 14 ? `<span>+${COMPS.length - 14} more</span>` : ""}</div><div>a colour per component, lighter or darker per sub-folder: a room of many colours gathers several folders</div>`
-    : colorBy === "lang"
-    ?`<div class="scale">${[...new Set(Object.values(FILES).map((f) => f.lang))].map((l) => `<span><i style="background:${LANG_COLOR[l]}"></i>${LANG_NAME[l] || l}</span>`).join("")}<span><i style="background:#cfc9c1"></i>the smaller files, together</span></div>`
-    : `<div class="scale"><span>${SCALES[colorBy].lo}<span class="ramp" style="background:linear-gradient(90deg,${warm(0)},${warm(0.6)},${warm(1)})"></span>${SCALES[colorBy].hi}</span></div><div>${SCALES[colorBy].label}</div>`;
+  popFor(null);
   const pairs = pairsOf(), rooms = (f) => IDS.filter((r) => f(ROOMS[r])).length, n = (k, w) => (k ? `${k} ${w}${k === 1 ? "" : "s"}` : "none");
-  const row = (k, sw, label, count, about) => `<button class="lay" data-k="${k}" aria-pressed="${SHOW[k]}" title="${esc(about)}"><span class="ck"></span><i style="${sw}"></i><span>${label}</span><span class="cnt">${count}</span></button>`;
+  const q = (about) => `<span class="q" tabindex="0" data-about="${esc(about)}">?</span>`;
+  const row = (k, sw, name, count, about) => `<div class="row"><button class="lay" data-k="${k}" aria-pressed="${SHOW[k]}" aria-label="${esc(name)}: show or hide"><i style="${sw}"></i><span class="nm">${name}</span><span class="cnt">${count}</span></button>${q(about)}</div>`;
+  const key = (c, name, full) => `<div class="key" title="${esc(full || name)}"><i style="background:${c}"></i><span>${esc(name)}</span></div>`;
+  const by = { lang: "Language", folder: "Folder", churn: "Recent changes", dup: "Duplication", cx: "Complexity" }[colorBy];
+  const strata = colorBy === "folder"
+    ? COMPS.slice(0, 10).map((c) => key(compColor(c), compName(c), c)).join("") + (COMPS.length > 10 ? `<div class="key"><span>+${COMPS.length - 10} more</span></div>` : "")
+    : colorBy === "lang"
+    ? [...new Set(Object.values(FILES).map((f) => f.lang))].map((l) => key(LANG_COLOR[l], LANG_NAME[l] || l)).join("") + key("#cfc9c1", "Small files", "the smaller files, together")
+    : `<div class="ramp" style="background:linear-gradient(90deg,${warm(0)},${warm(0.6)},${warm(1)})"></div><div class="ends"><span>${SCALES[colorBy].lo}</span><span>${SCALES[colorBy].hi}</span></div>`;
+  const what = colorBy === "folder" ? "a colour per component, lighter or darker per sub-folder: a room of many colours gathers several folders"
+    : colorBy === "lang" ? "the file's language; the smaller files of a room together, in grey" : SCALES[colorBy].label;
+  const cnt = (k) => k || "–", unit = (k, w) => ` <b>${n(k, w)}</b>.`;
+  const deps = pairs.filter((p) => p.refs > 0).length, co = pairs.length - deps;
+  const r = {
+    classes: rooms((x) => x.classes > 0), maze: rooms((x) => mazeGrade(x.cx_avg) > 0), magic: rooms((x) => Math.round(x.magic_kloc / 10) > 0), dup: rooms((x) => x.dup_lines >= 50 && x.dup >= 0.08),
+    swallowed: rooms((x) => x.swallowed_n > 0), violation: rooms((x) => x.violations_n > 0), cycle: rooms((x) => x.cycle != null),
+  };
   const open = $("#legend details") ? $("#legend details").open : true;
   $("#legend").innerHTML = `<details ${open ? "open" : ""}><summary>Legend</summary>
-    <div class="hd">Platforms</div>
-    <div class="sym">${TIERS.map((t) => `<span title="${esc(t.about)}"><i style="background:${TIER_COLOR[t.id]}"></i>${t.label}</span>`).join("")}</div>
-    <div class="hd">${form === "pits" ? "Strata" : "Floors"}</div>
-    <div>${form === "pits" ? "one band per file, as thick" : "one per file, as high"} as its lines · colour: <b>${{ lang: "language", folder: "folder", churn: "recent changes", dup: "duplication", cx: "complexity" }[colorBy]}</b> · rooms: <b>${GROUP_NAME[grouping].toLowerCase()}</b></div>
+    <div class="hd">${by}${q(`<b>${form === "pits" ? "Strata" : "Floors"}</b>: ${form === "pits" ? "one band per file, as thick" : "one floor per file, as high"} as its lines. Coloured by ${by.toLowerCase()}: ${what}. Rooms: ${GROUP_NAME[grouping].toLowerCase()}.`)}</div>
     ${strata}
-    <div class="hd">Between rooms <span class="note">click to show or hide</span></div>
-    <div class="layers">
-      ${row("deps", "background:linear-gradient(90deg,#7d7279 50%,#c2432b 50%)", `depends on <span class="m">(${form === "pits" ? "corridor" : "pipe"})</span>`, n(pairs.filter((p) => p.refs > 0).length, "link"), "one room uses another: grey one way, red where each uses the other")}
-      ${row("cochange", "background:none;height:0;border-top:2px dashed #8f8bb3", "only change together", n(pairs.filter((p) => !(p.refs > 0)).length, "link"), "no reference between them, but they are changed in the same commits")}
-      ${row("beads", "background:#f5c518;border-radius:50%", "flow <span class=\"m\">(used → user)</span>", "", "yellow beads run from the room that is used to the room that uses it")}
-      ${row("clones", `background:none;height:0;border-top:1.5px solid ${CLONE_COLOR}`, "copied code <span class=\"m\">(arc)</span>", `<span id="clone-n">${cloneCount()}</span>`, "an arc from floor to floor ties two files holding copies of the same code (10 lines or more in common); point at one to see the files")}
-      <label class="lay-sub" title="draw an arc only where two files have at least this many lines in common">at least <input type="range" id="clone-min" min="10" max="100" step="5" value="${CLONE_MIN}" aria-label="Fewest lines in common for a clone arc"> <b id="clone-min-v">${CLONE_MIN}</b> lines in common</label>
-    </div>
-    <div class="hd">On the rooms</div>
-    <div class="layers">
-      ${row("names", "background:#303038", "names", "", "the rooms' names")}
-      ${row("magic", "background:#c2432b;border-radius:50%", "magic values <span class=\"m\">(pins)</span>", n(rooms((r) => Math.round(r.magic_kloc / 10) > 0), "room"), "unnamed numbers and strings: a pin per 10 per 1000 lines")}
-      ${row("dup", "background:repeating-linear-gradient(45deg,#c2432b 0 2px,transparent 2px 5px)", "much copied code", n(rooms((r) => r.dup_lines >= 50 && r.dup >= 0.08), "room"), "hatching: 50 copied lines or more, and at least 8% of the room")}
-      ${row("swallowed", "background:#37353d;border-radius:50%", "swallowed errors", n(rooms((r) => r.swallowed_n > 0), "room"), "dark discs: handlers that catch everything and carry on")}
-      ${row("violation", "background:#ee7138;clip-path:polygon(50% 0,100% 100%,0 100%)", "layer violation", n(rooms((r) => r.violations_n > 0), "room"), "a traffic cone: code that reaches into a layer it should not")}
-      ${row("cycle", "background:none;border-top:2px dashed #c2432b;height:0", "dependency cycle <span class=\"m\">(rim)</span>", n(rooms((r) => r.cycle != null), "room"), "a dashed red rim: rooms that depend on each other in a loop. Cycles (top) browses their loops")}
-      ${row("hotspot", "background:#f3c6ad", `hotspot <span class="m">(warm ${form === "pits" ? "glass" : "roof"})</span>`, "", "changed often in the last 30 days and complex")}
-    </div></details>`;
+    <div class="hd">Links</div>
+    ${row("deps", "background:linear-gradient(90deg,#7d7279 50%,#c2432b 50%)", "Depends", cnt(deps), `<b>Depends on</b> (${form === "pits" ? "corridor" : "pipe"}): one room uses another. Grey one way, red where each uses the other.${unit(deps, "link")}`)}
+    ${row("cochange", "background:none;height:0;border-top:2px dashed #8f8bb3", "Co-change", cnt(co), `<b>Only change together</b>: no reference between them, but changed in the same commits.${unit(co, "link")}`)}
+    ${row("beads", "background:#f5c518;border-radius:50%", "Flow", "", "<b>Flow</b>: yellow beads run from the room that is used to the room that uses it, the way a change spreads.")}
+    ${row("clones", `background:none;height:0;border-top:1.5px solid ${CLONE_COLOR}`, "Clones", `<span id="clone-n">${cloneCount()}</span>`, "<b>Copied code</b>: a thin arc ties the floors of two files holding copies of the same code. The slider sets the fewest lines in common. Point at an arc to see the files.")}
+    <label class="lay-sub" title="draw an arc only where two files have at least this many lines in common">≥<input type="range" id="clone-min" min="10" max="100" step="5" value="${CLONE_MIN}" aria-label="Fewest lines in common for a clone arc"><b id="clone-min-v">${CLONE_MIN}</b></label>
+    <div class="hd">Marks</div>
+    ${row("names", "background:#303038", "Names", "", "<b>Names</b>: the rooms' names, on the facades or on the floor of a pit.")}
+    ${form === "buildings" ? row("classes", "background:#ffd27a;border:1px solid #c9a24a", "Classes", cnt(r.classes), `<b>Classes</b> (lit windows): a window per class, on the floor of the file that declares it.${unit(r.classes, "room")}`) : ""}
+    ${form === "buildings" ? row("maze", `background:#f7f3ec url(${MAZES[1].url}) center/cover;border-radius:1px`, "Complexity", cnt(r.maze), `<b>Complexity</b> (maze plaque, low on the front facade): the average cyclomatic complexity of the room's functions, the paths through its code. A small maze from ${MAZE_STEPS[0]}, a denser one from ${MAZE_STEPS[1]}, the densest from ${MAZE_STEPS[2]}.${unit(r.maze, "room")}`) : ""}
+    ${row("magic", "background:#c2432b;border-radius:50%", "Magic", cnt(r.magic), `<b>Magic values</b> (pins): unnamed numbers and strings, a pin per 10 per 1000 lines.${unit(r.magic, "room")}`)}
+    ${row("dup", "background:repeating-linear-gradient(45deg,#c2432b 0 2px,transparent 2px 5px)", "Copied", cnt(r.dup), `<b>Much copied code</b> (hatching): 50 copied lines or more, and at least 8% of the room.${unit(r.dup, "room")}`)}
+    ${row("swallowed", "background:#7a7682;clip-path:polygon(8% 0,92% 0,80% 100%,20% 100%)", "Swallowed", cnt(r.swallowed), `<b>Swallowed errors</b> (rubbish bins): handlers that catch everything and carry on.${unit(r.swallowed, "room")}`)}
+    ${row("violation", "background:#ee7138;clip-path:polygon(50% 0,100% 100%,0 100%)", "Violation", cnt(r.violation), `<b>Layer violation</b> (traffic cone): code that reaches into a tier it should not.${unit(r.violation, "room")}`)}
+    ${row("cycle", "background:none;border-top:2px dashed #c2432b;height:0", "Cycle", cnt(r.cycle), `<b>Dependency cycle</b> (dashed red rim): rooms that depend on each other in a loop. The cycles button in the toolbar browses the loops.${unit(r.cycle, "room")}`)}
+    ${row("hotspot", "background:#f3c6ad", "Hotspot", "", `<b>Hotspot</b> (warm ${form === "pits" ? "glass" : "roof"}): changed often in the last 30 days, and complex.`)}
+  </details>`;
 }
-const cloneCount = () => { const k = (DATA.clone_files || []).filter((c) => FLOOR_AT[c.a] && FLOOR_AT[c.b] && c.n >= CLONE_MIN).length; return k ? `${k} arc${k === 1 ? "" : "s"}` : "none"; };
+// the card a ? opens, beside the right-hand column
+function popFor(el) {
+  const pop = $("#pop");
+  document.querySelectorAll(".q.on").forEach((x) => x !== el && x.classList.remove("on"));
+  if (!el) { pop.classList.remove("on"); return; }
+  el.classList.add("on"); pop.innerHTML = el.dataset.about; pop.classList.add("on");
+  const w = world.getBoundingClientRect(), r = el.getBoundingClientRect(), side = $(".side").getBoundingClientRect();
+  pop.style.left = side.left - w.left - pop.offsetWidth - 10 + "px";
+  pop.style.top = Math.max(8, Math.min(r.top - w.top - 10, w.height - pop.offsetHeight - 8)) + "px";
+}
+for (const [ev, on] of [["mouseover", true], ["focusin", true], ["mouseout", false], ["focusout", false]])
+  world.addEventListener(ev, (e) => { const el = e.target.closest && e.target.closest(".q"); if (el && (on || !el.contains(e.relatedTarget))) popFor(on ? el : null); });
+const cloneCount = () => (DATA.clone_files || []).filter((c) => FLOOR_AT[c.a] && FLOOR_AT[c.b] && c.n >= CLONE_MIN).length || "–";
 $("#legend").addEventListener("input", (e) => {
   if (e.target.id !== "clone-min") return;
   CLONE_MIN = +e.target.value; $("#clone-min-v").textContent = CLONE_MIN; $("#clone-n").textContent = cloneCount();
@@ -1741,7 +1862,7 @@ function cutUI() {
     el.setAttribute("aria-pressed", k === cut);
   }
   $("#cut").setAttribute("aria-valuetext", stops.find((s) => s.k === cut).label);
-  $("#cut-note").textContent = cut < 0 ? "pull the handle down to cut the stack" : "above: cut away · below: ghosted";
+  $("#cut-lever").style.setProperty("--n", stops.length);
   knobTo();
 }
 // the handle at the tier the cut is at (or, while dragged, at the pointer)
@@ -1853,7 +1974,7 @@ function select(rid) {
   selected = rid || null;
   document.querySelectorAll("#metrics tr").forEach((tr) => tr.classList.toggle("sel", tr.dataset.room === rid));
   needs = true;
-  $("#panel-btn").textContent = rid && ROOMS[rid] ? "Room details" : "Overview";
+  $("#panel-btn").dataset.tip = rid && ROOMS[rid] ? "Room details" : "Overview and the selected room";
   if (!rid || !ROOMS[rid]) { selected = null; return overview(); }
   history.replaceState(null, "", "#" + rid);
   const r = ROOMS[rid], files = roomFiles(rid);

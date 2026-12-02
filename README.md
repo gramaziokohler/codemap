@@ -11,7 +11,8 @@ serve.
   *By folders*: the folders the code is filed in, a big folder split into its sub-folders. Switching moves every file
   from one to the other; the panel says how far the two agree and where they do not.
 - **Pits** below each room, as deep as its code, one band per file; corridors and tubes for coupling; pins, hatching
-  and discs for magic values, duplication and swallowed errors; hotspots, cycles, clones.
+  and rubbish bins for magic values, duplication and swallowed errors; traffic cones for layer violations; hotspots,
+  cycles, clones.
 - **Views**: top, axonometric, perspective, front; a cross-section slider; a class diagram per room (ELK).
 - **Metrics** per room and the coupling matrix below the map.
 
