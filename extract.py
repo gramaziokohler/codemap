@@ -81,6 +81,8 @@ STRINGS = {
 }
 COMMENTS = {"comment", "line_comment", "block_comment"}
 CATCHES = {"except_clause", "catch_clause"}
+# work the code admits is unfinished, in its comments: TODO, FIXME (XXX), HACK; capitals only, so prose is left alone
+TODO = re.compile(r"\b(TODO|FIXME|HACK|XXX)\b[\s:(\-]*(.*)")
 TRIVIAL_NUMBERS = {"0", "1", "-1", "2", "0.0", "1.0", "0.5", "10", "100", "1000", "0f", "1f", "0.0f", "1.0f", "2.0"}
 URL = re.compile(
     r"^[a-z]+://|^\d{1,3}(\.\d{1,3}){3}(:\d+)?$|^[a-z0-9.-]+:\d{2,5}$|^[A-Za-z]:\\|^/(usr|etc|tmp|var|home|Users|opt)/|^~/"
@@ -119,6 +121,10 @@ class FileRecord:
     uses: set[str] = field(default_factory=set)  # identifiers used
     magic: list[tuple[int, str, str]] = field(default_factory=list)  # (line, kind, text)
     swallowed: list[int] = field(default_factory=list)  # lines of handlers that swallow errors
+    todos: list[tuple[int, str, str]] = field(default_factory=list)  # (line, TODO | FIXME | HACK, what it says)
+    doc_n: int = 0  # public functions (over 3 lines) and classes: what could carry documentation
+    doc_have: int = 0  # of those, the ones that do
+    undocumented: list[tuple[int, str]] = field(default_factory=list)  # (line, name) of the others
     namespace: str = ""
     tokens: list[int] = field(default_factory=list)  # hashed normalised tokens, for clones
     token_lines: list[int] = field(default_factory=list)
@@ -148,6 +154,84 @@ def _name(node, src: bytes) -> str:
             if k is not None:
                 return _text(k, src)
     return "<anonymous>"
+
+
+# ----------------------------------------------------------------------------------------------- documentation
+# a doc comment above a definition, in the languages without docstrings
+DOC_MARKS = ("///", "/**", "//!", "/*!")
+WRAPS = ("decorated_definition", "export_statement", "template_declaration")
+
+
+def _anchor(node):
+    """The node a doc comment stands above: the definition or what wraps it (decorators, export, the const an arrow
+    function is assigned to); None for a function that is only a callback."""
+    n = node
+    if n.type in ("arrow_function", "function_expression"):
+        if n.parent is None or n.parent.type != "variable_declarator" or n.parent.parent is None:
+            return None
+        n = n.parent.parent
+    while n.parent is not None and n.parent.type in WRAPS:
+        n = n.parent
+    return n
+
+
+def _nested(node) -> bool:
+    """Inside another function: a helper of it, not a part of the file's surface."""
+    p = node.parent
+    while p is not None:
+        if p.type in FUNCS_ALL:
+            return True
+        p = p.parent
+    return False
+
+
+def _public(node, name: str, lang: str, src: bytes) -> bool:
+    base = name.split("::")[-1].split(".")[-1]
+    if not base or base == "<anonymous>" or base.startswith(("_", "#")):
+        return False  # private by convention (and Python's dunders, which seldom need words)
+    if lang == "csharp":
+        if {_text(c, src) for c in node.children if c.type == "modifier"} & {"public", "protected"}:
+            return True
+        p = node.parent
+        while p is not None and p.type not in CLASSES["csharp"]:
+            p = p.parent
+        return p is not None and p.type == "interface_declaration"  # its members are public without saying so
+    if lang in ("typescript", "tsx", "javascript"):
+        return not any(c.type == "accessibility_modifier" and _text(c, src) == "private" for c in node.children)
+    return True
+
+
+def _has_doc(node, anchor, src: bytes, lang: str) -> bool:
+    if lang == "python":  # a string as the body's first statement
+        body = node.child_by_field_name("body")
+        first = body.named_children[0] if body is not None and body.named_children else None
+        return first is not None and (
+            first.type == "string"
+            or (first.type == "expression_statement" and first.named_child_count == 1 and first.named_children[0].type == "string")
+        )
+    p = anchor.prev_sibling  # the comments right above it: one of them a doc comment
+    while p is not None and p.type in COMMENTS:
+        if _text(p, src).lstrip().startswith(DOC_MARKS):
+            return True
+        p = p.prev_sibling
+    return False
+
+
+def _tally_doc(rec, node, name: str, src: bytes, lang: str) -> None:
+    """Count a definition that could carry documentation, and whether it does."""
+    if _nested(node):
+        return
+    if lang == "python" and node.parent is not None and node.parent.type == "decorated_definition":
+        if any(re.search(r"\.(setter|deleter)\b", _text(d, src)) for d in node.parent.children if d.type == "decorator"):
+            return  # a property's setter: its words are on the getter
+    a = _anchor(node)
+    if a is None or not _public(node, name, lang, src):
+        return
+    rec.doc_n += 1
+    if _has_doc(node, a, src, lang):
+        rec.doc_have += 1
+    else:
+        rec.undocumented.append((node.start_point[0] + 1, name.split("::")[-1][-60:]))
 
 
 def _params(node) -> int:
@@ -240,6 +324,12 @@ def read(path: Path, rel: str) -> FileRecord | None:
             for ln in range(node.start_point[0], node.end_point[0] + 1):
                 comment_lines.add(ln)
             prose.append((node.start_byte, node.end_byte))
+            for k, line in enumerate(_text(node, src).split("\n")):
+                m = TODO.search(line)
+                if m:
+                    kind = "FIXME" if m.group(1) == "XXX" else m.group(1)
+                    say = m.group(2).strip().rstrip("*/").strip()[:100]
+                    rec.todos.append((node.start_point[0] + k + 1, kind, say))
             continue
         if (
             t == "expression_statement" and node.named_child_count == 1 and node.named_children[0].type == "string"
@@ -256,6 +346,8 @@ def read(path: Path, rel: str) -> FileRecord | None:
                     _params(node),
                 )
             )
+            if node.end_point[0] - node.start_point[0] + 1 > 3:  # a one-liner says what it does
+                _tally_doc(rec, node, name, src, lang)
             if node.parent is not None and node.parent.type in (
                 "module",
                 "translation_unit",
@@ -314,6 +406,7 @@ def read(path: Path, rel: str) -> FileRecord | None:
                 )
             )
             rec.defines.add(name)
+            _tally_doc(rec, node, name, src, lang)
             depth_of_class += 1
         elif t in ("import_statement", "import_from_statement", "using_directive", "preproc_include"):
             rec.imports.append(_text(node, src))

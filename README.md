@@ -14,7 +14,15 @@ serve.
   and rubbish bins for magic values, duplication and swallowed errors; traffic cones for layer violations; hotspots,
   cycles, clones.
 - **Views**: top, axonometric, perspective, front; a cross-section slider; a class diagram per room (ELK).
-- **Metrics** per room and the coupling matrix below the map.
+- **Time of day**: a slider from dawn to night, or Auto (your clock); at night the page turns dark and the city lights
+  up.
+- **City elements**, each tied to the code: cranes (most recent churn), smoke (top crime-scene suspects), a glass curtain wall (abstract rooms), a roof kit (network big dish, storage tank, UI billboard, CLI door) and prefab containers (generated files), signposts (documentation: the share of public functions over 3 lines and classes that carry a docstring, or a `///` or `/** */` comment above them in C#, C++ and TypeScript; private names and property setters are not counted; a blade per documented quarter on the terrace's front-right corner, and a Docs switch in the panel that colours each floor by its file's share), warning signs (TODO, FIXME/XXX and HACK comments, read from the comments only: a striped sign per marker on the file's floor, yellow and black for a TODO, red and white for a FIXME or HACK; a building's panel lists what each says), and gardens (what the tests reach: a lawn along the left side of each building's podium, a stretch per file, green where a test imports the file or a class deriving from it, bare paving where none does, and a row of tall trees on the green; rubbish bins for swallowed errors on the right side, closer the better tested). Test files are read for this only, never mapped: exclude patterns that only name tests (`tests/*`, `*/test_*.py`) do not keep them out, and a Python test file counts only if it holds `test…` functions. This is reach, not line coverage. In the buildings form each building stands on a podium, the garden on its terrace, and the pipes of its tier run into the podium. In the panel, a Floors / Tests switch over the skyline and over a building's elevation colours each floor by the tests that reach its file; the elevation grows the building's garden
+- **Who knows the code**, from `git log` (lines added and removed per person and file, at most 300 per commit and file so a move or a reformat makes no owner; bots left out; names as `.mailmap` gives them), shown only where more than one person wrote the code: a bus at the back of a building's right side where one person wrote two thirds of it or more, its board naming them, grey and out of service when that person has not committed for a year; a bike along the front, from the signpost, for each person who changed the building in the last six months (both counted back from the newest commit). Pointing at a building's bikes, or at a bike in the panel, lays the streets at the podium's height (the pipes ghosted) and each rider's path along them, in their colour, joining the buildings they wrote (2% of the lines or more); a Roads button in the toolbar (W) shows everyone's. The building's panel gives the bus factor (the fewest people who wrote more than half of it) and who wrote each file; an Owners switch colours each floor by its main author's share. People are letters (A, B, … by how much of the code each changed); `--author-names` puts their names in the map and its JSON.
+- **Plug-ins**: code that calls a host program (Rhino, Grasshopper, Revit, Archicad, Blender; recorded per file as `hosts`) is wired by cable to that host's factory, on a small platform beside its tier
+- **Network**: per networked file, whether it calls out, serves or holds a live connection, and the outside hosts it names (`net`); each host a satellite orbiting over the city, the calling rooms' dishes tracking it; a server a lattice mast
+- **Screens** beside the map (tabs at the top): a *crime scene* (changes × complexity, after Tornhill) ranking the
+  rooms to review first, with the evidence against each; and a *coupling* matrix ordered down the stack, so the
+  dependencies that go back up, the cycles and the hidden coupling stand out. A ? explains every number.
 
 Languages: Python, C#, C++, TypeScript, JavaScript (tree-sitter). Everything is derived anew on each run, with fixed
 seeds; nothing is pinned.
@@ -74,7 +82,7 @@ open /tmp/map/index.html
 `uv` reads the dependencies from the script's header (tree-sitter-language-pack, networkx, numpy). With `--index` the
 indexers in `[index]` run through `npx` (Node 18 or newer) and, for C#, `dotnet` (the .NET 8 SDK), on the
 environments already there; `--setup` runs the
-`[index]` setup commands first, as the action does. `--scip PATH[=FOLDER]` reads an index made beforehand.
+`[index]` setup commands first, as the action does. `--scip PATH[=FOLDER]` reads an index made beforehand. `--author-names` names the people in the map (by default, letters).
 
 ## The config
 

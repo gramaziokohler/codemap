@@ -89,7 +89,7 @@ SIGNS = {
     ),
     "network": re.compile(
         r"\b(http\.server|BaseHTTPRequestHandler|urllib\.request|urlopen|requests\.|httpx|HttpClient|HttpWebRequest|"
-        r"fetch\(|XMLHttpRequest|WebSocket|socket\.|aiohttp|ThreadingHTTPServer|curl_|HttpListener)"
+        r"fetch\(|XMLHttpRequest|WebSocket|socket\.|aiohttp|ThreadingHTTPServer|curl_|HttpListener|xmlrpc|ServerProxy)"
     ),
     "ui": re.compile(r"(?!)"),  # per language, below (UI_SIGNS): `document.` means the DOM only in a browser
     "cli": re.compile(r"\b(argparse|sys\.argv|click\.|typer|ArgumentParser|main\(argv)"),
@@ -99,6 +99,38 @@ SIGNS = {
         r"rhinoscriptsyntax|ghpythonlib)"
     ),
 }
+
+
+# which program a file plugs into (the host sign, by name): the names a plug-in must call to do anything in its host.
+# A factory each, on the map, wired to the files that call it
+HOSTS = {
+    "rhino": re.compile(r"\b(Rhino\.|RhinoCommon|RhinoDoc|scriptcontext|rhinoscriptsyntax|(import|from) Rhino\b|VisualArq)"),
+    "grasshopper": re.compile(r"\b(Grasshopper|ghpythonlib|ghenv)\b"),
+    "revit": re.compile(r"\b(Autodesk\.Revit|RevitAPI)"),
+    "archicad": re.compile(r"\b(ACAPI_|API_Element)|\bGS::"),
+    "blender": re.compile(r"\b(bpy\.|bmesh\b|(import|from) bpy\b)"),
+}
+
+
+# what a networked file does: calls out (client), waits to be called (server), keeps a connection open (live); and
+# the outside services it names (the host of every http(s)/ws(s) address written in it, local ones left out)
+NET_KINDS = {
+    "client": re.compile(r"\b(requests\.(get|post|put|patch|delete|head|request|Session)|urllib\.request|urlopen|httpx\.|aiohttp\.ClientSession|HttpClient|HttpWebRequest|WebClient|fetch\(|XMLHttpRequest|axios\.|curl_easy|ServerProxy)"),
+    "server": re.compile(r"\b(http\.server|BaseHTTPRequestHandler|ThreadingHTTPServer|HTTPServer|HttpListener|socketserver|aiohttp\.web|Flask\(|FastAPI\(|express\(\)|createServer|\.listen\(|serve_forever|SimpleXMLRPCServer|xmlrpc\.server)"),
+    "live": re.compile(r"\b(WebSocket|websockets\.|socket\.socket|socket\.create_connection|zmq\.|grpc\.)"),
+}
+URL = re.compile(r"""["'`](?:https?|wss?)://([A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9])""")
+LOCAL = re.compile(r"^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|.*\.local$|example\.(com|org|net)$|.*\.example\.(com|org)$)")
+
+
+def net_of(text: str) -> dict:
+    kinds = sorted(k for k, rx in NET_KINDS.items() if rx.search(text))
+    hosts = sorted({h.lower() for h in URL.findall(text) if "." in h and not LOCAL.match(h.lower())})
+    return {"kinds": kinds, "hosts": hosts[:12]}
+
+
+def hosts_of(text: str) -> list[str]:
+    return sorted(h for h, rx in HOSTS.items() if rx.search(text))
 
 
 UI_SIGNS = {
@@ -116,7 +148,7 @@ def layer_of(rec: FileRecord, text: str) -> tuple[str, list[str]]:
     signs = sorted(k for k, rx in SIGNS.items() if rx.search(text))
     if re.search(UI_SIGNS.get(rec.lang, r"(?!)"), text):
         signs = sorted(set(signs) | {"ui"})
-    if re.search(r"(^|/)(tests?|spec|__tests__)/|(^|/)test_[^/]*$|_test\.|\.test\.|Tests?/", rec.path):
+    if is_test(rec.path):
         return "test", signs
     if "ui" in signs and "host" not in signs and rec.lang in ("typescript", "tsx", "javascript"):
         return "presentation", signs
@@ -177,10 +209,20 @@ def selected(path: str, cfg: dict) -> bool:
     return not any(fnmatch.fnmatch(path, p) for p in cfg["exclude"])
 
 
-def read_all(root: Path, cfg: dict) -> tuple[dict[str, FileRecord], dict[str, str]]:
-    recs, texts = {}, {}
+def read_all(root: Path, cfg: dict) -> tuple[dict[str, FileRecord], dict[str, str], dict[str, FileRecord]]:
+    """The mapped files, their text, and the test files (read only for what they reach, never mapped). A test file is
+    one the include patterns take and the exclude patterns leave, except those that only name tests ("tests/*",
+    "*/test_*.py"): a map leaves tests out, but still wants to know what they test."""
+    recs, texts, tests = {}, {}, {}
+    keep = [p for p in cfg["exclude"] if not is_test(p)]
     for rel in tracked_files(root):
-        if not rel or not selected(rel, cfg) or is_test(rel):
+        if not rel:
+            continue
+        test = is_test(rel)
+        if test:
+            if not any(fnmatch.fnmatch(rel, p) for p in cfg["include"]) or any(fnmatch.fnmatch(rel, p) for p in keep):
+                continue
+        elif not selected(rel, cfg):
             continue
         p = root / rel
         if not p.is_file() or p.stat().st_size > 2_000_000:
@@ -188,9 +230,14 @@ def read_all(root: Path, cfg: dict) -> tuple[dict[str, FileRecord], dict[str, st
         rec = read(p, rel)
         if rec is None:
             continue
+        if test:
+            # Python: only a file that holds tests (not conftest.py, fixtures, mocks), as pytest and unittest find them
+            if rec.lang != "python" or any(f.name.startswith("test") for f in rec.functions):
+                tests[rel] = rec
+            continue
         recs[rel] = rec
         texts[rel] = p.read_text(encoding="utf-8", errors="replace")
-    return recs, texts
+    return recs, texts, tests
 
 
 # ----------------------------------------------------------------------------------------------- dependencies
@@ -273,9 +320,75 @@ def dependencies(recs: dict[str, FileRecord]) -> dict[tuple[str, str], float]:
     return edges
 
 
-def cochange(root: Path, files: set[str], max_files: int = 12) -> tuple[dict[tuple[str, str], float], Counter, dict]:
+def test_reach(tests: dict[str, FileRecord], recs: dict[str, FileRecord], ix=None) -> dict[str, set[str]]:
+    """Mapped file -> the test files that reach it, directly (what a test imports, not what that imports in turn).
+    Imports resolved as dependencies() resolves them; for Python's `from package import Name`, also the file in that
+    package defining Name (the package re-exports it); in C#, C++ and TypeScript, the types a test uses. A test an
+    index covers: the files its references resolve to instead."""
+    reach: dict[str, set[str]] = defaultdict(set)
+    indexed = {t for t in tests if ix is not None and t in ix.files}
+    if ix is not None:
+        for path, _, sym, _ in ix.refs:
+            if path in indexed:
+                d = ix.defs.get(sym)
+                if d and d[0] in recs:
+                    reach[d[0]].add(path)
+    rest = {p: r for p, r in tests.items() if p not in indexed}
+    if not rest:
+        return reach
+    for (a, b) in dependencies({**recs, **rest}):
+        if a in rest and b in recs:
+            reach[b].add(a)
+    modules: dict[str, str] = {}  # dotted name (and its tails) -> a package's __init__.py
+    for p in recs:
+        if p.endswith("/__init__.py"):
+            parts = p.split("/")[:-1]
+            for i in range(len(parts)):
+                modules.setdefault(".".join(parts[i:]), p)
+    for t, r in rest.items():
+        if r.lang != "python":
+            continue
+        for imp in r.imports:
+            m = re.match(r"\s*from\s+([\w.]+)\s+import\s+(.+)", imp, re.S)
+            init = m and modules.get(m.group(1))
+            if not init:
+                continue
+            folder = init[: -len("__init__.py")]
+            for part in m.group(2).replace("(", " ").replace(")", " ").replace("\\", " ").split(","):
+                name = (part.split() or [""])[0]  # "Name as Other": Name
+                if not name or name == "*":
+                    continue
+                own = [p for p in recs if p.startswith(folder) and p.endswith(".py") and name in recs[p].defines]
+                own = [p for p in own if not p.endswith("__init__.py")] or own
+                for p in sorted(own, key=len)[:2]:  # a name defined in many files says too little
+                    reach[p].add(t)
+    return _up_to_bases(reach, recs)
+
+
+def _up_to_bases(reach: dict[str, set[str]], recs: dict[str, FileRecord]) -> dict[str, set[str]]:
+    """A test of a class runs the code it inherits: the files declaring its bases are reached too, up the chain."""
+    owners: dict[str, list[str]] = defaultdict(list)
+    for p, r in recs.items():
+        for k in r.classes:
+            owners[k.name].append(p)
+    todo = list(reach)
+    while todo:
+        p = todo.pop()
+        for k in recs[p].classes:
+            for b in k.bases:
+                own = owners.get(b.split(".")[-1].split("[")[0].split("<")[0].strip(), [])
+                for q in own if len(own) <= 2 else []:
+                    if q != p and not reach[p] <= reach[q]:
+                        reach[q] |= reach[p]
+                        todo.append(q)
+    return reach
+
+
+def cochange(
+    root: Path, files: set[str], max_files: int = 12
+) -> tuple[dict[tuple[str, str], float], Counter, dict, Counter]:
     """Files that change in the same commits (weight 1/(n-1) per commit), commits per file in the last 30 days,
-    and each file's last change (unix time)."""
+    each file's last change (unix time) and its commits over the whole history."""
     log = subprocess.run(
         ["git", "log", "--name-only", "--no-merges", "--format=@%ct"],
         cwd=root,
@@ -286,6 +399,7 @@ def cochange(root: Path, files: set[str], max_files: int = 12) -> tuple[dict[tup
     pairs: dict[tuple[str, str], float] = defaultdict(float)
     recent: Counter = Counter()
     last: dict[str, int] = {}
+    commits: Counter = Counter()
     now = time.time()
     for block in log.split("@")[1:]:
         lines = [ln for ln in block.split("\n") if ln.strip()]
@@ -295,6 +409,7 @@ def cochange(root: Path, files: set[str], max_files: int = 12) -> tuple[dict[tup
         changed = [f for f in lines[1:] if f in files]
         for f in changed:
             last.setdefault(f, t)
+            commits[f] += 1
             if now - t < 30 * 86400:
                 recent[f] += 1
         if 1 < len(changed) <= max_files:
@@ -302,7 +417,104 @@ def cochange(root: Path, files: set[str], max_files: int = 12) -> tuple[dict[tup
             for i, a in enumerate(changed):
                 for b in changed[i + 1 :]:
                     pairs[(min(a, b), max(a, b))] += w
-    return pairs, recent, last
+    return pairs, recent, last, commits
+
+
+BOT = re.compile(r"\[bot\]|^dependabot|^github-actions|^pre-commit-ci|^renovate", re.I)
+ACTIVE_DAYS, GONE_DAYS, CHURN_CAP = 182, 365, 300
+
+
+def person_id(i: int) -> str:
+    """A, B, ... Z, then A2, B2, ...: the people by how much of the mapped code they changed."""
+    return chr(65 + i % 26) + (str(i // 26 + 1) if i >= 26 else "")
+
+
+def ownership(root: Path, files: set[str]) -> tuple[dict[str, Counter], dict[str, set[str]], dict[str, int], int]:
+    """Who changed each file, in lines added and removed (at most CHURN_CAP per commit and file, so a move or a
+    reformat does not make an owner); who changed it in the last ACTIVE_DAYS before the latest commit; each person's
+    last commit anywhere in the repository; and the latest commit's time. Bots left out; names as .mailmap gives them."""
+    log = subprocess.run(
+        ["git", "log", "--no-merges", "--no-renames", "--numstat", "--format=%x01%ct%x09%aN"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    ).stdout
+    lines: dict[str, Counter] = defaultdict(Counter)
+    active: dict[str, set[str]] = defaultdict(set)
+    seen: dict[str, int] = {}
+    newest = 0
+    for block in log.split("\x01")[1:]:
+        head, _, body = block.partition("\n")
+        t, _, who = head.partition("\t")
+        if not t.strip().isdigit() or not who or BOT.search(who):
+            continue
+        t = int(t)
+        newest = max(newest, t)
+        seen[who] = max(seen.get(who, 0), t)
+        for row in body.split("\n"):
+            parts = row.split("\t")
+            if len(parts) != 3 or parts[2] not in files or not parts[0].isdigit() or not parts[1].isdigit():
+                continue
+            lines[parts[2]][who] += min(CHURN_CAP, int(parts[0]) + int(parts[1]))
+            if newest - t < ACTIVE_DAYS * 86400:  # counted back from the newest commit, which the log gives first
+                active[parts[2]].add(who)
+    return lines, active, seen, newest
+
+
+def bus_factor(owned: Counter) -> int | None:
+    """The fewest people who together wrote more than half of it."""
+    total = sum(owned.values())
+    if not total:
+        return None
+    acc = 0.0
+    for n, (_, v) in enumerate(owned.most_common(), 1):
+        acc += v
+        if acc > total / 2:
+            return n
+    return len(owned)
+
+
+def people(root: Path, recs, files_out: dict, rooms_views: list[dict], names: bool) -> list[dict]:
+    """Ownership per file and per room, the people as letters (names only when asked for)."""
+    lines, act, seen, newest = ownership(root, set(recs))
+    total: Counter = Counter()
+    for c in lines.values():
+        total.update(c)
+    ids = {who: person_id(i) for i, (who, _) in enumerate(total.most_common())}
+    gone = {who for who in ids if newest - seen.get(who, 0) > GONE_DAYS * 86400}
+    for p, f in files_out.items():
+        c, n = lines.get(p, Counter()), sum(lines.get(p, Counter()).values())
+        f["owners"] = [[ids[w], round(v / n, 2)] for w, v in c.most_common(4) if v / n >= 0.05] if n else []
+        f["owner_gone"] = bool(n) and c.most_common(1)[0][0] in gone
+        f["active"] = sorted(ids[w] for w in act.get(p, ()))
+    for rooms in rooms_views:
+        for ro in rooms.values():
+            owned: Counter = Counter()
+            for p in ro["files"]:
+                c, n = lines.get(p, Counter()), sum(lines.get(p, Counter()).values())
+                if n and not files_out[p]["generated"]:
+                    for w, v in c.items():
+                        owned[w] += recs[p].loc * v / n
+            tot = sum(owned.values())
+            ro["bus"] = bus_factor(owned)
+            ro["owners"] = [[ids[w], round(v / tot, 2)] for w, v in owned.most_common(4) if v / tot >= 0.05] if tot else []
+            ro["owner_gone"] = bool(tot) and owned.most_common(1)[0][0] in gone
+            # everyone who wrote a share of it (2% or more): the buildings a person's road joins
+            ro["hands"] = {ids[w]: round(v / tot, 3) for w, v in owned.most_common() if v / tot >= 0.02} if tot else {}
+            ro["riders"] = sorted({ids[w] for p in ro["files"] for w in act.get(p, ())}, key=lambda k: (len(k), k))
+    grand = sum(total.values()) or 1
+    return [
+        {
+            "id": ids[w],
+            "share": round(v / grand, 3),
+            "gone": w in gone,
+            "active": newest - seen.get(w, 0) < ACTIVE_DAYS * 86400,
+            **({"name": w} if names else {}),
+        }
+        for w, v in total.most_common()
+    ]
 
 
 def clones(
@@ -364,8 +576,11 @@ def clones(
 # ----------------------------------------------------------------------------------------------- rooms
 
 
+TEST = re.compile(r"(^|/)(tests?|spec|__tests__)/|(^|/)test_[^/]*$|_test\.|\.(test|spec)\.|Tests?/")
+
+
 def is_test(path: str) -> bool:
-    return bool(re.search(r"(^|/)(tests?|__tests__)/|(^|/)test_[^/]*$|\.test\.|Tests?/", path))
+    return bool(TEST.search(path))
 
 
 def graph(files: list[str], deps, co) -> nx.Graph:
@@ -1048,7 +1263,7 @@ def tiers_of(recs, overrides: dict[str, str] | None = None) -> dict[str, str]:
 
 
 def metrics(
-    root, cfg, recs, texts, member, rooms, tiers, deps, co, recent, last, dup_by_file, clone_pairs, clone_where
+    root, cfg, recs, texts, member, rooms, tiers, deps, co, recent, last, commits, dup_by_file, clone_pairs, clone_where
 ):
     files_out = {}
     for path, r in recs.items():
@@ -1070,6 +1285,11 @@ def metrics(
             "magic": r.magic[:60],
             "magic_n": len(r.magic),
             "swallowed": r.swallowed,
+            "todos": r.todos[:40],
+            "todo_n": len(r.todos),
+            "doc_n": r.doc_n,
+            "doc_have": r.doc_have,
+            "undocumented": r.undocumented[:30],
             "dup": round(min(1.0, dup_by_file.get(path, 0) / max(1, r.loc)), 3),
             "dup_lines": dup_by_file.get(path, 0),
             "clones_with": {
@@ -1079,9 +1299,12 @@ def metrics(
             "layer": layer,
             "tier": tiers[path],
             "signs": signs,
+            "hosts": hosts_of(r.code) if "host" in signs else [],
+            "net": net_of(r.code) if "network" in signs else None,
             "violations": violations(layer, signs, path),
             "recent": recent.get(path, 0),
             "last": last.get(path),
+            "commits": commits.get(path, 0),
             "generated": any(fnmatch.fnmatch(path, p) for p in cfg["generated"]),
         }
 
@@ -1114,11 +1337,21 @@ def metrics(
             "magic_n": sum(f["magic_n"] for f in code),
             "magic_kloc": round(1000 * sum(f["magic_n"] for f in code) / max(loc, 1), 1),
             "swallowed_n": sum(len(f["swallowed"]) for f in code),
+            "todo_n": sum(f["todo_n"] for f in code),
+            "fixme_n": sum(1 for f in code for _, k, _ in recs[f["path"]].todos if k != "TODO"),
+            "doc_n": sum(f["doc_n"] for f in code),
+            "doc_have": sum(f["doc_have"] for f in code),
+            "documented": (
+                round(sum(f["doc_have"] for f in code) / sum(f["doc_n"] for f in code), 2)
+                if sum(f["doc_n"] for f in code)
+                else None
+            ),
             "dup": round(min(1.0, dup_lines / max(1, loc)), 3),
             "dup_lines": dup_lines,
             "layers": dict(layers),
             "violations_n": sum(len(f["violations"]) for f in code),
             "churn": churn,
+            "commits": sum(f["commits"] for f in code),
             "hotspot": round(churn * sum(cxs) / 100, 1),
             "langs": dict(Counter(f["lang"] for f in code)),
         }
@@ -1331,6 +1564,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--index", action="store_true", help="resolve references with the indexers in [index]")
     ap.add_argument("--setup", action="store_true", help="with --index: run [index] setup first (as in CI)")
     ap.add_argument("--scip", action="append", default=[], help="a SCIP index made beforehand: PATH or PATH=FOLDER")
+    ap.add_argument("--author-names", action="store_true", help="name the people (by default they are letters: A, B, ...)")
     args = ap.parse_args(argv)
     cfg_path = Path(args.config).resolve()
     root = Path(git(Path(args.root).resolve() if args.root else cfg_path.parent, "rev-parse", "--show-toplevel"))
@@ -1338,7 +1572,7 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out).resolve() if args.out else cfg_path.parent
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
-    recs, texts = read_all(root, cfg)
+    recs, texts, tests = read_all(root, cfg)
     deps = dependencies(recs)
     ix, index_notes = precise.run(root, cfg, args.setup) if args.index else (None, [])
     if args.scip:
@@ -1347,7 +1581,7 @@ def main(argv: list[str] | None = None) -> int:
     exact = precise.classes(recs, ix) if ix else {}
     if ix:
         deps = precise.dependencies(recs, ix, deps)
-    co, recent, last = cochange(root, set(recs))
+    co, recent, last, commits = cochange(root, set(recs))
     dup_by_file, clone_pairs, clone_where = clones(
         {p: r for p, r in recs.items() if not any(fnmatch.fnmatch(p, g) for g in cfg["generated"])}
     )
@@ -1362,7 +1596,7 @@ def main(argv: list[str] | None = None) -> int:
     notes = [f"{len(cfg.get('anchors', {}))} anchoring hints", *index_notes]
     total = sum(r.loc for r in recs.values()) or 1
     resolved = round(sum(recs[p].loc for p in cov) / total, 3)
-    args_m = (recent, last, dup_by_file, clone_pairs, clone_where)
+    args_m = (recent, last, commits, dup_by_file, clone_pairs, clone_where)
     files_out, room_out, links, clone_links, cycles = metrics(
         root, cfg, recs, texts, member, rooms, tiers, deps, co, *args_m
     )
@@ -1373,11 +1607,21 @@ def main(argv: list[str] | None = None) -> int:
         f["folder"] = fmember.get(p)
         f["comp"] = component(p)
         f["resolved"] = p in cov
-    for ro in (*room_out.values(), *froom_out.values()):  # the share of a room's code whose references are resolved
+    reach = test_reach(tests, recs, ix)
+    for p, f in files_out.items():  # the tests that reach a file: its garden
+        f["tests"] = sorted(reach.get(p, ()))[:12]
+        f["tests_n"] = len(reach.get(p, ()))
+    for ro in (*room_out.values(), *froom_out.values()):
         loc = sum(recs[p].loc for p in ro["files"]) or 1
-        ro["resolved"] = round(sum(recs[p].loc for p in ro["files"] if p in cov) / loc, 2)
+        ro["resolved"] = round(sum(recs[p].loc for p in ro["files"] if p in cov) / loc, 2)  # references resolved
+        code = [p for p in ro["files"] if not files_out[p]["generated"]]
+        ro["tested"] = round(sum(recs[p].loc for p in code if reach.get(p)) / (sum(recs[p].loc for p in code) or 1), 2)
+        ro["tests_n"] = len(set().union(*(reach.get(p, set()) for p in code)))
     for rid, r in froom_out.items():
         r["comp"] = frooms[rid]["comp"]
+    crew = people(root, recs, files_out, [room_out, froom_out], args.author_names)  # who knows the code
+    for p, f in ffiles.items():
+        f.update({k: files_out[p][k] for k in ("owners", "owner_gone", "active")})
     fitted = fit(files_out, deps, room_out, froom_out)
 
     def view(rs, ls, cl, cy, fs):
@@ -1405,6 +1649,8 @@ def main(argv: list[str] | None = None) -> int:
         "streets": grids,
         "fit": fitted,
         "precision": {"resolved": resolved, "tools": sorted(set(ix.tools)) if ix else []},
+        "tests": len(tests),
+        "people": crew,
         "files": files_out,
         "layers": LAYERS,
         "tiers": [{"id": tid, "label": label, "about": about} for tid, label, about, _ in TIERS],
@@ -1423,7 +1669,8 @@ def main(argv: list[str] | None = None) -> int:
     loc = sum(r.loc for r in recs.values())
     print(
         f"codemap: {len(recs)} files, {loc} lines, {len(room_out)} rooms, {len(froom_out)} folders, "
-        f"agreement {fitted['agreement']}, {len(links)} links, {100 * resolved:.0f}% resolved "
+        f"agreement {fitted['agreement']}, {len(links)} links, {100 * resolved:.0f}% resolved, "
+        f"{len(tests)} test files reaching {sum(1 for p in recs if reach.get(p))} "
         f"in {time.time() - t0:.1f} s -> {out_dir / 'index.html'}"
     )
     for n in notes:
