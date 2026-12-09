@@ -66,9 +66,10 @@ a { color: inherit; }
 :root { --flight: 1.6s; --glide: cubic-bezier(.65, 0, .35, 1); } /* easeInOutCubic, as the camera */
 .cut.off { opacity: .45; pointer-events: none; }
 /* the title and the toolbar */
-.hud { position: absolute; left: 20px; top: 14px; right: 180px; pointer-events: none; z-index: 2; }
+.hud { position: absolute; left: 20px; top: 14px; right: 180px; pointer-events: none; z-index: 8; } /* above the screen tabs, so an open menu is never behind them */
 .hud > * { pointer-events: auto; }
-.titlebar { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.titlebar { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; max-width: calc(50vw - 150px); min-width: 0; } /* stops short of the screen tabs */
+.titlebar h1 { white-space: nowrap; } .titlebar .eyebrow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .eyebrow { font: 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
 h1 { font-weight: 600; font-size: 20px; letter-spacing: -.02em; margin: 0; color: #fff; text-shadow: 0 1px 12px #c0705a55; }
 .controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; }
@@ -77,10 +78,55 @@ h1 { font-weight: 600; font-size: 20px; letter-spacing: -.02em; margin: 0; color
 .controls button { position: relative; display: inline-grid; place-items: center; width: 30px; height: 28px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink-2); cursor: pointer; }
 .controls svg, .panel-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .controls .op { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 7px; color: var(--ink-2); }
-.controls #cyc-btn { display: inline-flex; gap: 5px; width: auto; padding: 0 8px; font: 600 11px var(--mono); }
 .controls .tabs button[aria-pressed="true"], .controls #cyc-btn[aria-pressed="true"] { color: var(--orange-2); background: #ffffff8c; box-shadow: var(--press); }
 .controls button:not([aria-pressed="true"]):hover { color: var(--ink); background: #ffffff4d; }
 .slider { width: 64px; accent-color: var(--orange); cursor: pointer; }
+/* dropdowns: a small caption (what is chosen), its value, and a menu that says what each choice means */
+/* the toolbar is a column down the left; menus, tooltips and the find box open to its right */
+.controls { display: inline-flex; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 3px; padding: 5px 4px; }
+.controls .sep { width: 20px !important; height: 1px !important; margin: 4px 0 !important; }
+.controls [data-tip]:hover::after, .controls [data-tip]:focus-visible::after { top: 50%; left: calc(100% + 10px); transform: translateY(-50%); }
+.dd-menu { top: 0 !important; left: calc(100% + 8px) !important; transform-origin: -6px 16px !important; }
+.controls .find { width: 36px; justify-content: center; padding: 0; cursor: pointer; }
+.controls .find input { border: 0; outline: none; font: 12px var(--sans); color: var(--ink); transition: width .2s; position: absolute; left: calc(100% + 6px); top: 0; width: 0; height: 32px; padding: 0; opacity: 0; pointer-events: none; border-radius: 10px; background: var(--glass-strong); box-shadow: var(--raise); }
+.controls .find input:focus { width: 210px; padding: 0 12px; opacity: 1; pointer-events: auto; }
+.find-list { top: calc(100% + 4px) !important; left: calc(100% + 6px) !important; }
+.dd { position: relative; display: inline-flex; }
+.controls .dd-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 7px 0 9px; border-radius: 10px; cursor: pointer; color: var(--ink-2); position: relative; }
+.controls .dd-btn:hover, .controls .dd-btn:focus-visible { background: #ffffff4d; color: var(--ink); }
+.controls .dd.open > .dd-btn { background: #ffffff8c; box-shadow: var(--press); color: var(--ink); }
+.controls .dd-btn:focus-visible { outline: 2px solid var(--ink-2); }
+.dd-btn .dd-ico { display: inline-grid; }
+.dd-btn .tx { display: none; /* icons only; the name is the tooltip */ flex; flex-direction: column; gap: 2px; text-align: left; line-height: 1; }
+.dd-cat { font: 600 8.5px var(--mono); letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.dd-val { font: 600 12px var(--sans); color: var(--ink); white-space: nowrap; }
+.dd-btn .car { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .6; transition: transform .15s; }
+.dd.open .car { transform: rotate(180deg); }
+.dd.open > .dd-btn::after { display: none !important; }
+.dd-menu { display: none; position: absolute; top: 0; left: calc(100% + 8px); min-width: 270px; padding: 6px; border-radius: 16px; z-index: 9; background: var(--glass-strong) !important; transform-origin: 20px -6px; }
+.dd.open > .dd-menu { display: block; animation: ddin .14s ease-out; }
+@keyframes ddin { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.dd-hd { padding: 4px 8px 5px; font: 600 9px var(--mono); letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.controls .dd-menu .opt { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 11px; width: 100%; padding: 6px 8px; border-radius: 10px; cursor: pointer; color: var(--ink-2); }
+.controls .dd-menu .opt:hover, .controls .dd-menu .opt:focus-visible { background: #ee71381f; }
+.controls .dd-menu .opt[aria-pressed="true"] { background: #ffffff8c; box-shadow: var(--press); color: var(--orange-2); }
+.dd-menu .opt svg { flex: none; width: 20px; height: 20px; }
+.dd-menu .opt .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dd-menu .opt .t b { font: 600 12.5px var(--sans); color: var(--ink); }
+.dd-menu .opt .t small { font: 11px var(--sans); color: var(--muted); }
+.dd-menu .opt[data-key]::after { content: attr(data-key); margin-left: auto; padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; font: 600 9.5px var(--mono); color: var(--muted); }
+.dd-slide { display: flex; align-items: center; gap: 8px; padding: 6px 8px 4px; font: 10.5px var(--mono); color: var(--muted); }
+.dd-note { margin: 2px 8px 6px; font: 11px/1.4 var(--sans); color: var(--muted); max-width: 250px; }
+.controls .dd-auto { all: unset; box-sizing: border-box; display: block; margin: 4px 8px 4px; padding: 5px 9px; border-radius: 9px; cursor: pointer; font: 600 11px var(--sans); color: var(--ink-2); border: 1px solid var(--line); }
+.controls .dd-auto::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; border: 1.5px solid currentColor; vertical-align: -1px; }
+.controls .dd-auto[aria-pressed="true"] { color: var(--orange-2); background: #ffffff8c; box-shadow: var(--press); border-color: transparent; }
+.controls .dd-auto[aria-pressed="true"]::before { background: currentColor; }
+.controls .dd-auto::after { content: attr(data-key); float: right; font: 600 9.5px var(--mono); color: var(--muted); }
+.controls .act { display: inline-flex; align-items: center; gap: 5px; width: auto; height: 32px; padding: 0 9px; font: 600 12px var(--sans); }
+.controls .act > span:not(#x) { display: none; }
+.controls .act b { font-weight: 700; color: var(--orange-2); }
+.controls .act[aria-pressed="true"] { color: var(--orange-2); background: #ffffff8c; box-shadow: var(--press); }
+.controls .sep { height: 20px; }
 /* quick tooltips for the toolbar's icons */
 [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 8px; border-radius: 7px; background: #303038eb; color: #fff; font: 500 11px/1.3 var(--sans); letter-spacing: 0; text-transform: none; pointer-events: none; z-index: 9; }
 [data-tip][data-key]:hover::after, [data-tip][data-key]:focus-visible::after { content: attr(data-tip) "  ·  " attr(data-key); }
@@ -94,9 +140,7 @@ h1 { font-weight: 600; font-size: 20px; letter-spacing: -.02em; margin: 0; color
 /* find: a room or a file, by name */
 .controls .find { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 10px; color: var(--ink-2); }
 .controls .find:focus-within { background: #ffffff8c; box-shadow: var(--press); color: var(--ink); }
-.controls .find input { width: 64px; border: 0; padding: 0; background: none; outline: none; font: 12px var(--sans); color: var(--ink); transition: width .2s; }
 .controls .find input::-webkit-search-cancel-button { display: none; }
-.controls .find input:focus { width: 200px; }
 .find-list { position: absolute; top: calc(100% + 8px); left: 0; width: 320px; padding: 4px; border-radius: 14px; display: none; z-index: 9; background: var(--glass-strong) !important; }
 .find-list.on { display: block; }
 .controls .find-list button { all: unset; box-sizing: border-box; display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 9px; cursor: pointer; font: 12.5px var(--sans); color: var(--ink); }
@@ -121,7 +165,23 @@ h1 { font-weight: 600; font-size: 20px; letter-spacing: -.02em; margin: 0; color
 .legend .lay .cnt { margin-left: auto; font-size: 10px; color: var(--muted); }
 .legend .lay[aria-pressed="false"] { opacity: .4; }
 .legend .lay[aria-pressed="false"] .nm { text-decoration: line-through; }
-.legend .ico { flex: none; width: 20px; height: 20px; margin: -4px -4px -4px -5px; }
+.legend .ico, .legend .svgi { flex: none; width: 24px; height: 24px; margin: -4px -4px -4px -5px; transition: transform .15s; }
+.legend .lay:hover .ico, .legend .lay:focus-visible .ico { transform: scale(1.12); }
+.legend .svgi { padding: 1px; fill: none; stroke: var(--ink-2); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.svgi .bx, .sc .bd { fill: #ece4da; stroke: var(--ink-2); stroke-width: 1.1; }
+/* the drawings move when the row is pointed at, and always inside a ? */
+.an { animation-play-state: paused; }
+.legend .lay:hover .an, .legend .lay:focus-visible .an, .pop .an { animation-play-state: running; }
+.an.flow { --p: 4.6; stroke-dasharray: 1.6 3; animation: dash 1s linear infinite; }
+.an.dash { --p: 5.4; animation: dash .9s linear infinite; }
+.an.type { animation: typing 1.4s steps(9) infinite; }
+.an.turn { animation: turn 3s linear infinite; transform-origin: 12px 12px; }
+.an.bead { animation: slide 1.5s linear infinite; }
+.an.bead.d2 { animation-delay: -.5s; } .an.bead.d3 { animation-delay: -1s; }
+@keyframes dash { to { stroke-dashoffset: calc(var(--p, 11) * -1px); } } /* --p: the dash pattern's length, so it loops without a jump */
+@keyframes typing { from { stroke-dashoffset: 9; } to { stroke-dashoffset: 0; } }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes slide { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(16px); opacity: 0; } }
 .pop .lv { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; }
 .pop .lv figure { margin: 0; width: 50px; text-align: center; font: 9px/1.25 var(--mono); color: var(--muted); }
 .pop .lv img { display: block; width: 44px; height: 44px; margin: 0 auto 2px; }
@@ -132,9 +192,41 @@ h1 { font-weight: 600; font-size: 20px; letter-spacing: -.02em; margin: 0; color
 .legend .lay-sub input { width: 0; flex: 1; accent-color: #1a9e97; }
 .q { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #0000001f; background: #ffffff59; color: var(--muted); font: 600 9px/1 var(--sans); letter-spacing: 0; cursor: help; user-select: none; }
 .q:hover, .q:focus-visible, .q.on { background: var(--ink-2); border-color: var(--ink-2); color: #fff; outline: none; }
-.pop { position: absolute; z-index: 8; width: 230px; padding: 8px 11px; font: 12px/1.45 var(--sans); color: var(--ink-2); pointer-events: none; display: none; }
+.pop { position: absolute; z-index: 8; width: 262px; padding: 8px 11px; font: 12px/1.45 var(--sans); color: var(--ink-2); pointer-events: none; display: none; }
 .pop.on { display: block; }
 .pop b { color: var(--ink); }
+.pop .art { margin: -2px -3px 8px; padding: 8px; border-radius: 9px; background: #ffffff59; }
+html.night .pop .art { background: #ffffff12; }
+.pop .art.two { display: flex; align-items: center; justify-content: space-around; gap: 6px; }
+.pop .art .big { width: 104px; height: 104px; flex: none; }
+.art .sc { display: block; width: 100%; height: auto; overflow: visible; }
+.art .sc .lb { font: 600 10px var(--sans); fill: var(--ink-2); text-anchor: middle; }
+.art .sc .lb2 { font: 600 9px var(--mono); fill: #fff; text-anchor: middle; letter-spacing: .1em; text-transform: uppercase; }
+.art .sc .cp { font: 9px var(--mono); fill: var(--muted); text-anchor: middle; }
+.art .sc .cp.lf { text-anchor: start; } .art .sc .cp.rt { text-anchor: end; }
+.art .sc .bd2 rect { stroke: var(--ink-2); stroke-width: 1; fill: #ece4da; }
+.art .flow { --p: 9; stroke-dasharray: 3 6; animation: dash 1s linear infinite; }
+.art .flow.rev { animation-direction: reverse; }
+.art .drift { --p: 11; animation: dash 1.2s linear infinite alternate; stroke-dashoffset: 0; }
+.art .drift2 { --p: 10; animation: dash 1s linear infinite; }
+.art .tick { animation: blink 1.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.art .rbead { animation: slide2 2.8s linear infinite; }
+.art .echo { stroke-dasharray: 8 92; animation: echo 2.2s linear infinite; }
+.art .fl rect { transform-box: fill-box; transform-origin: bottom; animation: rise 2.6s ease-out infinite; }
+@keyframes slide2 { 0% { transform: translateX(0); opacity: 0; } 12%, 88% { opacity: 1; } 100% { transform: translateX(116px); opacity: 0; } }
+@keyframes echo { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+@keyframes rise { 0% { transform: scaleY(0); } 35%, 100% { transform: scaleY(1); } }
+@keyframes blink { 50% { transform: scale(1.6); opacity: .5; } }
+.plan { margin: 0; text-align: center; flex: none; }
+.plan svg { display: block; width: 112px; height: auto; }
+.plan figcaption { max-width: 112px; margin-top: 2px; font: 9.5px/1.25 var(--mono); color: var(--muted); }
+.plan .pod { fill: #d9d2c8; stroke: var(--ink-2); stroke-width: .6; opacity: .9; }
+.plan .bld { fill: #ece4da; stroke: var(--ink-2); stroke-width: .8; }
+.plan .z { fill: none; stroke: var(--muted); stroke-width: .6; stroke-dasharray: 2 2; opacity: .35; }
+.plan .z.on { fill: #ee7138; fill-opacity: .55; stroke: #ee7138; stroke-width: 1.4; stroke-dasharray: none; opacity: 1; animation: glow 1.4s ease-in-out infinite; }
+.plan .walls.on { fill: none; stroke-width: 3.5; } .plan path.z { fill: none; }
+.plan .fr { font: 600 7px var(--mono); fill: var(--muted); text-anchor: middle; letter-spacing: .1em; }
+@keyframes glow { 50% { fill-opacity: .15; } }
 .panel-btn { position: absolute; right: 52px; top: 14px; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid #0000001a; background: #fffdf8cc; color: var(--ink-2); font: 500 12px var(--sans); cursor: pointer; backdrop-filter: blur(6px); }
 .panel-btn:hover, .panel-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--orange); }
 .help-btn { position: absolute; right: 14px; top: 14px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #0000001a; background: #fffdf8cc; color: var(--ink-2); font: 600 14px var(--sans); cursor: pointer; backdrop-filter: blur(6px); }
@@ -547,11 +639,7 @@ body { background: var(--s6); }
     radial-gradient(1px 1px at 90px 190px, #ffffffc0 60%, transparent), radial-gradient(1.3px 1.3px at 200px 110px, #fff8e0 60%, transparent);
   background-size: 210px 230px, 170px 190px, 250px 210px, 190px 260px, 230px 170px, 290px 250px;
   -webkit-mask-image: linear-gradient(#000, #0008 45%, transparent 80%); mask-image: linear-gradient(#000, #0008 45%, transparent 80%); }
-.controls .sky { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 7px; color: var(--ink-2); }
-.controls .sky > span { display: inline-grid; }
-#sky { width: 84px; background: linear-gradient(90deg, #efb9ae, #ffe0a0 20%, #9fcdf3 40%, #f2c08a 60%, #d98a7c 80%, #1d2350); }
-.controls #sky-auto { width: auto; padding: 0 7px; font: 600 9.5px var(--mono); letter-spacing: .08em; }
-.controls #sky-auto[aria-pressed="true"] { color: var(--orange-2); background: #ffffff8c; box-shadow: var(--press); }
+#sky { width: 150px; background: linear-gradient(90deg, #efb9ae, #ffe0a0 20%, #9fcdf3 40%, #f2c08a 60%, #d98a7c 80%, #1d2350); }
 /* night: dark glass, light ink */
 html.night .cyc { --muted: #d0cde3; --ink-2: #e2e0ef; background: linear-gradient(145deg, #262b50e6, #1a1e3cd9); }
 html.night .cyc .m { color: var(--muted); } html.night .cyc .ringbox .nb circle { stroke: #e2e0ef; }
@@ -567,7 +655,7 @@ h1, .sheet-head h2 { color: var(--title, #fff); text-shadow: var(--title-sh, 0 1
 html.night h1, html.night .sheet-head h2 { text-shadow: 0 1px 14px #7f8cff66; }
 html.night .labels .wing { text-shadow: 0 0 3px #10142c, 0 0 3px #10142c; }
 html.night .controls .sep { background: #ffffff26; }
-html.night :is(.controls .tabs button[aria-pressed="true"], .controls #cyc-btn[aria-pressed="true"], .controls #sky-auto[aria-pressed="true"], .controls .find:focus-within, .apptabs button[aria-selected="true"], .seg button[aria-pressed="true"], .tabs button[aria-pressed="true"]) { background: #ffffff1c; }
+html.night :is(.controls .tabs button[aria-pressed="true"], .controls .act[aria-pressed="true"], .controls .dd.open > .dd-btn, .controls .dd-menu .opt[aria-pressed="true"], .controls .dd-auto[aria-pressed="true"], .controls .find:focus-within, .apptabs button[aria-selected="true"], .seg button[aria-pressed="true"], .tabs button[aria-pressed="true"]) { background: #ffffff1c; }
 html.night :is(.controls button:not([aria-pressed="true"]):hover, .apptabs button:hover, .seg button:hover:not(:disabled), .tabs button:hover, .legend .lay:hover, .dsm-key .lay:hover, .cf-card:hover) { background: #ffffff14; }
 html.night :is(.panel-btn, .help-btn, .cyc .nav, .cyc .x) { background: #232849cc; border-color: #ffffff1f; }
 html.night :is(.help-btn:hover, .panel-btn:hover) { background: #2e3460; }
@@ -602,21 +690,31 @@ html.night .modal { background: #05061299; }
     <div class="hud">
       <div class="titlebar"><h1>Spatialized code</h1><span class="eyebrow" id="eyebrow"></span></div>
       <div class="controls glass">
-        <div class="tabs" id="group-tabs" role="group" aria-label="Rooms"><button data-g="room" aria-pressed="true" aria-label="Rooms by dependencies" data-tip="Rooms by dependencies"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="7" cy="12" r="2"/><path d="M6 4.3l4 .4M4.6 5.9l1.6 4.2M11 6.7l-2.9 3.7"/></svg></button><button data-g="folder" aria-label="Rooms by folders" data-tip="Rooms by folders"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h4.5l1.5 1.5h7v8h-13z"/></svg></button></div>
+        <div class="dd" id="group-tabs" role="group" aria-label="Rooms">
+          <button class="dd-btn" aria-haspopup="true" aria-expanded="false" data-tip="How the rooms are grouped" data-key="G"><span class="dd-ico"></span><span class="tx"><span class="dd-cat">Rooms</span><span class="dd-val"></span></span><svg class="car" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
+          <div class="dd-menu glass"><div class="dd-hd">Rooms grouped</div><button class="opt" data-g="room" data-label="Dependencies" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="7" cy="12" r="2"/><path d="M6 4.3l4 .4M4.6 5.9l1.6 4.2M11 6.7l-2.9 3.7"/></svg><span class="t"><b>Dependencies</b><small>rooms that use each other sit close</small></span></button><button class="opt" data-g="folder" data-label="Folders"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h4.5l1.5 1.5h7v8h-13z"/></svg><span class="t"><b>Folders</b><small>rooms follow the folder tree</small></span></button></div>
+        </div>
+        <div class="dd" id="view-tabs" role="group" aria-label="View">
+          <button class="dd-btn" aria-haspopup="true" aria-expanded="false" data-tip="Camera" data-key="1–4"><span class="dd-ico"></span><span class="tx"><span class="dd-cat">View</span><span class="dd-val"></span></span><svg class="car" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
+          <div class="dd-menu glass"><div class="dd-hd">Camera</div><button class="opt" data-v="top" data-key="1" data-label="Top"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1.5"/><rect x="5.5" y="5.5" width="5" height="5" rx=".5"/></svg><span class="t"><b>Top</b><small>straight down, as a plan</small></span></button><button class="opt" data-v="axo" data-key="2" data-label="Axonometric" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l6 3.2v6.6L8 14.5l-6-3.2V4.7z"/><path d="M2 4.7l6 3.2 6-3.2M8 7.9v6.6"/></svg><span class="t"><b>Axonometric</b><small>no vanishing point; sizes stay true</small></span></button><button class="opt" data-v="persp" data-key="3" data-label="Perspective"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5l5 4.5h3l5-4.5M1.5 13.5l5-4.5h3l5 4.5"/><path d="M6.5 7v2M9.5 7v2"/></svg><span class="t"><b>Perspective</b><small>depth: what is near looks bigger</small></span></button><button class="opt" data-v="front" data-key="4" data-label="Front"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14h14"/><rect x="2.5" y="3" width="11" height="2.5" rx=".5"/><rect x="2.5" y="7.5" width="11" height="2.5" rx=".5"/><path d="M5 10v4M11 10v4"/></svg><span class="t"><b>Front</b><small>side on, the tiers as a stack</small></span></button></div>
+        </div>
+        <div class="dd" id="color-tabs" role="group" aria-label="Colour">
+          <button class="dd-btn" aria-haspopup="true" aria-expanded="false" data-tip="What the floors are coloured by" data-key="C"><span class="dd-ico"></span><span class="tx"><span class="dd-cat">Colour</span><span class="dd-val"></span></span><svg class="car" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
+          <div class="dd-menu glass"><div class="dd-hd">Floors coloured by</div><button class="opt" data-c="lang" data-label="Language" aria-pressed="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5L1.5 8l4 4.5M10.5 3.5l4 4.5-4 4.5"/></svg><span class="t"><b>Language</b><small>the file's language</small></span></button><button class="opt" data-c="folder" data-label="Folder"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2v9.5h4M2.5 5.5h4"/><rect x="7.5" y="3.5" width="6.5" height="4" rx="1"/><rect x="7.5" y="9.5" width="6.5" height="4" rx="1"/></svg><span class="t"><b>Folder</b><small>a colour per component</small></span></button><button class="opt" data-c="churn" data-label="Recent changes"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.5V8l2.5 1.6"/></svg><span class="t"><b>Recent changes</b><small>what moved in the last 30 days</small></span></button><button class="opt" data-c="dup" data-label="Duplication"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="8.5" height="8.5" rx="1.5"/><path d="M12.5 6h1a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-1"/></svg><span class="t"><b>Duplication</b><small>the share of copied lines</small></span></button><button class="opt" data-c="cx" data-label="Complexity"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.5l3.5-5 3 3 3.5-7 3 5"/></svg><span class="t"><b>Complexity</b><small>paths through the code</small></span></button><button class="opt" data-c="age" data-label="Age"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h8M4 14.5h8M4.5 1.5c0 4 7 4 7 6.5s-7 2.5-7 6.5M11.5 1.5c0 4-7 4-7 6.5s7 2.5 7 6.5"/><path d="M6 13h4"/></svg><span class="t"><b>Age</b><small>how long since the last change</small></span></button></div>
+        </div>
         <span class="sep"></span>
-        <div class="tabs" id="form-tabs" role="group" aria-label="Form"><button data-f="pits" aria-pressed="true" aria-label="Pits below the platform" data-tip="Pits below the platform"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5.5h4v8h6v-8h4"/><path d="M5 8.5h6M5 11h6"/></svg></button><button data-f="buildings" aria-label="Buildings, links as pipes" data-tip="Buildings, links as pipes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14h14"/><path d="M3 14V7h4v7M8.5 14V2.5H13V14"/><path d="M10.2 5h1.2M10.2 8h1.2M10.2 11h1.2"/></svg></button></div>
+        <div class="dd" id="glass-dd" role="group" aria-label="Glass">
+          <button class="dd-btn" aria-haspopup="true" aria-expanded="false" data-tip="How solid the platforms are"><span class="dd-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l6.5 3L8 7.8l-6.5-3z"/><path d="M1.5 8L8 11l6.5-3M1.5 11.2L8 14.2l6.5-3"/></svg></span><span class="tx"><span class="dd-cat">Platforms</span><span class="dd-val" id="glass-val">Glass</span></span><svg class="car" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
+          <div class="dd-menu glass"><div class="dd-hd">Platform glass</div><label class="dd-slide"><span>clear</span><input type="range" class="slider" id="slab-op" min="0.1" max="1" step="0.05" value="0.4" aria-label="Platform glass, clear to frosted"><span>frosted</span></label><p class="dd-note">Clear it to see the buildings and pipes under a platform.</p></div>
+        </div>
+        <div class="dd" id="sky-dd" role="group" aria-label="Time of day">
+          <button class="dd-btn" aria-haspopup="true" aria-expanded="false" id="sky-lbl" data-tip="Time of day"><span class="dd-ico" id="sky-ico"></span><span class="tx"><span class="dd-cat">Sky</span><span class="dd-val" id="sky-name">Day</span></span><svg class="car" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
+          <div class="dd-menu glass"><div class="dd-hd">Time of day</div><label class="dd-slide"><span>dawn</span><input type="range" class="slider" id="sky" min="0" max="5" step="0.01" value="4" aria-label="Time of day: dawn, morning, midday, afternoon, sunset, night"><span>night</span></label><button id="sky-auto" class="dd-auto" aria-pressed="true" aria-label="Time of day follows your clock" data-key="T">Follow my clock</button></div>
+        </div>
         <span class="sep"></span>
-        <div class="tabs" id="view-tabs" role="group" aria-label="View"><button data-v="top" aria-label="Top view" data-tip="Top view"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1.5"/><rect x="5.5" y="5.5" width="5" height="5" rx=".5"/></svg></button><button data-v="axo" aria-pressed="true" aria-label="Axonometric" data-tip="Axonometric"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l6 3.2v6.6L8 14.5l-6-3.2V4.7z"/><path d="M2 4.7l6 3.2 6-3.2M8 7.9v6.6"/></svg></button><button data-v="persp" aria-label="Perspective" data-tip="Perspective"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5l5 4.5h3l5-4.5M1.5 13.5l5-4.5h3l5 4.5"/><path d="M6.5 7v2M9.5 7v2"/></svg></button><button data-v="front" aria-label="Front view" data-tip="Front view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14h14"/><rect x="2.5" y="3" width="11" height="2.5" rx=".5"/><rect x="2.5" y="7.5" width="11" height="2.5" rx=".5"/><path d="M5 10v4M11 10v4"/></svg></button></div>
-        <span class="sep"></span>
-        <div class="tabs" id="color-tabs" role="group" aria-label="Colour"><button data-c="lang" aria-pressed="true" aria-label="Colour: language" data-tip="Colour: language"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5L1.5 8l4 4.5M10.5 3.5l4 4.5-4 4.5"/></svg></button><button data-c="folder" aria-label="Colour: folder" data-tip="Colour: folder"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2v9.5h4M2.5 5.5h4"/><rect x="7.5" y="3.5" width="6.5" height="4" rx="1"/><rect x="7.5" y="9.5" width="6.5" height="4" rx="1"/></svg></button><button data-c="churn" aria-label="Colour: recent changes" data-tip="Colour: recent changes"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.5V8l2.5 1.6"/></svg></button><button data-c="dup" aria-label="Colour: duplication" data-tip="Colour: duplication"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="8.5" height="8.5" rx="1.5"/><path d="M12.5 6h1a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-1"/></svg></button><button data-c="cx" aria-label="Colour: complexity" data-tip="Colour: complexity"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.5l3.5-5 3 3 3.5-7 3 5"/></svg></button><button data-c="age" aria-label="Colour: age" data-tip="Colour: age (last changed)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h8M4 14.5h8M4.5 1.5c0 4 7 4 7 6.5s-7 2.5-7 6.5M11.5 1.5c0 4-7 4-7 6.5s7 2.5 7 6.5"/><path d="M6 13h4"/></svg></button></div>
-        <button id="replay-btn" aria-pressed="false" aria-label="Replay" data-tip="Replay: each file appears when it last changed"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.5v11l9-5.5z"/></svg></button>
-        <button id="roads-btn" aria-pressed="false" aria-label="Roads" data-tip="Roads: everyone's way between the buildings they wrote" style="display:none"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 14.5L6.8 1.5M11 14.5L9.2 1.5"/><path d="M8 3v1.6M8 7v1.8M8 11.4v2" stroke-dasharray="none"/></svg></button>
-        <span class="sep"></span>
-        <label class="op" data-tip="Platform glass: clear ↔ frosted"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l6.5 3L8 7.8l-6.5-3z"/><path d="M1.5 8L8 11l6.5-3M1.5 11.2L8 14.2l6.5-3"/></svg><input type="range" class="slider" id="slab-op" min="0.1" max="1" step="0.05" value="0.4" aria-label="Platform glass, clear to frosted"></label>
-        <span class="sep"></span>
-        <label class="sky" id="sky-lbl" data-tip="Time of day"><span id="sky-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg></span><input type="range" class="slider" id="sky" min="0" max="5" step="0.01" value="4" aria-label="Time of day: dawn, morning, midday, afternoon, sunset, night"></label>
-        <button id="sky-auto" aria-pressed="true" aria-label="Time of day follows your clock" data-tip="Auto: the sky follows your clock">AUTO</button>
-        <span id="cyc-grp" style="display:none"><span class="sep"></span><button id="cyc-btn" aria-pressed="false" aria-controls="cyc" data-tip="Browse the dependency cycles"></button></span>
+        <button class="act" id="replay-btn" aria-pressed="false" aria-label="Replay" data-tip="Each file appears when it last changed" data-key="R"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.5v11l9-5.5z"/></svg><span>Replay</span></button>
+        <button class="act" id="roads-btn" aria-pressed="false" aria-label="Roads" data-tip="Everyone's way between the buildings they wrote" data-key="W" style="display:none"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 14.5L6.8 1.5M11 14.5L9.2 1.5"/><path d="M8 3v1.6M8 7v1.8M8 11.4v2"/></svg><span>Roads</span></button>
+        <span id="cyc-grp" style="display:none"><button class="act" id="cyc-btn" aria-pressed="false" aria-controls="cyc" data-tip="Browse the dependency cycles" data-key="Y"></button></span>
         <span class="sep"></span>
         <div class="find"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8"/><path d="M10.5 10.5l4 4"/></svg><input id="find" type="search" placeholder="Find  /" autocomplete="off" spellcheck="false" aria-label="Find a room or a file" aria-controls="find-list" aria-keyshortcuts="/"><div class="find-list glass" id="find-list" role="listbox"></div></div>
       </div>
@@ -710,7 +808,7 @@ const viewOf = (rid) => VIEWS.room.rooms[rid] ? "room" : VIEWS.folder.rooms[rid]
 const anyRoom = (rid) => VIEWS.room.rooms[rid] || VIEWS.folder.rooms[rid];
 let colorBy = "lang", viewKind = "axo", selected = null, hovered = null, cut = -1, hidePits = false;
 // the rooms' form: pits hanging below the platforms, or buildings standing on them (then every link is a pipe)
-let form = new URLSearchParams(location.search).get("form") === "buildings" ? "buildings" : "pits";
+let form = new URLSearchParams(location.search).get("form") === "pits" ? "pits" : "buildings"; // buildings; pits only by ?form=pits (no switch any more)
 // the cross-section: -1 all tiers; k: the tiers above k cut away, k solid and labelled, the ones below ghosted
 const visOf = (tier) => cut < 0 ? "full" : TIER_IX[tier] < cut ? "hidden" : TIER_IX[tier] === cut ? "full" : "ghost";
 const labelled = (tier) => TIER_IX[tier] === Math.max(0, cut);
@@ -1030,7 +1128,8 @@ function applySky() {
   sun.color.set(s.sun[0]); sun.intensity = s.sun[1]; sun.position.set(s.sun[2], s.sun[3], s.sun[4]);
   $("#sky").value = Math.min(5, skyT);
   $("#sky-auto").setAttribute("aria-pressed", skyAuto);
-  $("#sky-lbl").dataset.tip = `Time of day: ${s.name}${skyAuto ? " (auto)" : ""}`;
+  $("#sky-name").textContent = s.name[0].toUpperCase() + s.name.slice(1) + (skyAuto ? " · auto" : "");
+  $("#sky-lbl").dataset.tip = `Sky: ${s.name}${skyAuto ? " (auto)" : ""}`;
   const icon = NIGHT > 0.5 ? "moon" : s.name === "dawn" || s.name === "sunset" ? "low" : "sun";
   if ($("#sky-ico").dataset.i !== icon) { $("#sky-ico").dataset.i = icon; $("#sky-ico").innerHTML = SKY_ICON[icon]; }
   const dark = NIGHT > 0.5;
@@ -2706,7 +2805,7 @@ function cycleCard() { // the Cycles button, and the card it opens: which cycle,
   const el = $("#cyc"), n = CYC.groups.length;
   $("#cyc-grp").style.display = n ? "" : "none";
   $("#cyc-btn").setAttribute("aria-pressed", CYC.open);
-  $("#cyc-btn").innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M12.2 1.5v3h-3"/></svg>${n}`;
+  $("#cyc-btn").innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M12.2 1.5v3h-3"/></svg><b>${n}</b>`;
   $("#cyc-btn").dataset.tip = `${n} ${n === 1 ? "cycle" : "cycles"} · ${CYC.groups.reduce((s, G) => s + G.loops.length, 0)} loops: browse them`;
   el.classList.toggle("on", CYC.open && n > 0);
   if (!CYC.open || !n) return;
@@ -3385,7 +3484,7 @@ function filePoints(g) {
 let morph = null;
 const MORPH_MS = 2600;
 function switchGrouping(g, then) {
-  document.querySelectorAll("#group-tabs button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.g === g));
+  document.querySelectorAll("#group-tabs .opt").forEach((b) => b.setAttribute("aria-pressed", b.dataset.g === g));
   if (g === grouping) { then && then(); return; }
   const carry = selected ? counterpart(selected, g) : null;
   const done = () => { useView(g); hidePits = false; build(); legend(); screensChanged(); highlight(null); select(then ? null : carry); then && then(); };
@@ -3885,20 +3984,30 @@ const ICON_MODEL = {
     return g;
   },
 };
-function icon(key) { // "maze:2" → a data URL
-  if (ICONS[key]) return ICONS[key];
-  const [k, v] = key.split(":"), obj = ICON_MODEL[k](v), sc = new THREE.Scene();
+// a model set up to be photographed: lit, and turned about its own middle (so it can be turned as a turntable)
+function iconSet(key) {
+  const [k, v] = key.split(":"), obj = ICON_MODEL[k](v), sc = new THREE.Scene(), spinner = new THREE.Group(), inner = new THREE.Group();
   const sl = new THREE.DirectionalLight(0xffffff, 0.6); sl.position.set(-40, 80, 30);
-  sc.add(new THREE.HemisphereLight(0xfff6ee, 0x6a5f78, 1), sl, obj);
-  obj.updateMatrixWorld(true);
-  const bx = new THREE.Box3().setFromObject(obj), c = bx.getCenter(new THREE.Vector3());
+  inner.add(obj); spinner.add(inner); sc.add(new THREE.HemisphereLight(0xfff6ee, 0x6a5f78, 1), sl, spinner);
+  sc.updateMatrixWorld(true);
+  const c = new THREE.Box3().setFromObject(inner).getCenter(new THREE.Vector3());
+  inner.position.set(-c.x, 0, -c.z); sc.updateMatrixWorld(true);
+  return { sc, spinner, inner };
+}
+// one picture of it: from the axonometric view's side, the camera fitted to the box (or to a size given)
+function iconShot(set, turn, fit, dry) {
+  const { sc, spinner, inner } = set;
+  spinner.rotation.y = turn; sc.updateMatrixWorld(true);
+  const bx = new THREE.Box3().setFromObject(inner.parent), c = bx.getCenter(new THREE.Vector3());
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100);
   cam.position.copy(c).add(new THREE.Vector3(1, 0.8, 1)); cam.lookAt(c); cam.updateMatrixWorld();
   let m = 0.01;
   for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) {
     const q = new THREE.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse); m = Math.max(m, Math.abs(q.x), Math.abs(q.y));
   }
-  m *= 1.04; Object.assign(cam, { left: -m, right: m, top: m, bottom: -m }); cam.updateProjectionMatrix();
+  m = fit || m * 1.04;
+  if (dry) return { m };
+  Object.assign(cam, { left: -m, right: m, top: m, bottom: -m }); cam.updateProjectionMatrix();
   const was = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
   renderer.setRenderTarget(ICON_RT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(sc, cam);
   const px = new Uint8Array(ICON_PX * ICON_PX * 4), row = ICON_PX * 4;
@@ -3908,18 +4017,103 @@ function icon(key) { // "maze:2" → a data URL
   const x = cv.getContext("2d"), im = x.createImageData(ICON_PX, ICON_PX);
   for (let y = 0; y < ICON_PX; y++) im.data.set(px.subarray((ICON_PX - 1 - y) * row, (ICON_PX - y) * row), y * row); // GL reads bottom up
   x.putImageData(im, 0, 0);
-  return (ICONS[key] = cv.toDataURL());
+  return { url: cv.toDataURL(), m };
 }
+function icon(key) { // "maze:2" → a data URL
+  if (ICONS[key]) return ICONS[key];
+  return (ICONS[key] = iconShot(iconSet(key), 0).url);
+}
+// the same, swaying: a set of pictures through one swing, the camera fitted to the widest of them
+const ICON_FRAMES = {}, TURN_N = 14, SWAY = 0.7; // swaying ±40° about the view they were drawn for, not a full turn (a window is on only two faces)
+function iconFrames(key) {
+  if (ICON_FRAMES[key]) return ICON_FRAMES[key];
+  const set = iconSet(key); let fit = 0.01;
+  for (let i = 0; i < TURN_N; i++) fit = Math.max(fit, iconShot(set, Math.sin((i / TURN_N) * Math.PI * 2) * SWAY, 0, true).m);
+  return (ICON_FRAMES[key] = Array.from({ length: TURN_N }, (_, i) => iconShot(set, Math.sin((i / TURN_N) * Math.PI * 2) * SWAY, fit * 1.02).url));
+}
+// an <img data-spin="key"> sways while it is "on": its pictures swapped, a swing in about a second and a half
+const SPINNING = new Map();
+function spin(img, on) {
+  const was = SPINNING.get(img);
+  if (was) { clearInterval(was); SPINNING.delete(img); img.src = icon(img.dataset.spin); }
+  if (!on) return;
+  const f = iconFrames(img.dataset.spin); let i = 0;
+  SPINNING.set(img, setInterval(() => { img.src = f[(i = (i + 1) % TURN_N)]; }, 105));
+}
+function spinAll(root, on) { root.querySelectorAll("img[data-spin]").forEach((im) => spin(im, on)); }
 // levels, for a ? popup: an icon each, and what it stands for
 const levels = (items) => `<span class="lv">${items.map(([k, t]) => `<figure><img src="${icon(k)}" alt=""><figcaption>${t}</figcaption></figure>`).join("")}</span>`;
 
+// ------------------------------------------------------------------ the legend's drawings
+// small animated icons for the rows with no 3D model (they move when the row is pointed at), the larger scenes a ?
+// opens (always moving), and a plan of where on a building a mark stands
+const SVGI = {
+  deps: `<svg class="svgi" viewBox="0 0 24 24"><rect class="bx" x="1.5" y="7.5" width="7" height="9" rx="1.6"/><rect class="bx" x="15.5" y="7.5" width="7" height="9" rx="1.6"/><path d="M8.5 12h3.5" stroke="#7d7279" stroke-width="3"/><path d="M12 12h3.5" stroke="#c2432b" stroke-width="3"/><path class="an flow" d="M8.5 12h7" stroke="#fff" stroke-width="1.1"/></svg>`,
+  cochange: `<svg class="svgi" viewBox="0 0 24 24"><rect class="bx" x="2" y="2.5" width="7.5" height="8" rx="1.6"/><rect class="bx" x="14.5" y="2.5" width="7.5" height="8" rx="1.6"/><path class="an dash" d="M5.8 10.5v6q0 4 4 4h4.4q4 0 4-4v-6" stroke="#24407a" stroke-width="1.7" stroke-dasharray="3 2.4"/></svg>`,
+  beads: `<svg class="svgi" viewBox="0 0 24 24"><path d="M2 12h20" stroke="#cfc7bf" stroke-width="5"/><circle class="an bead" cx="4" cy="12" r="2.1" fill="#f5c518" stroke="none"/><circle class="an bead d2" cx="4" cy="12" r="2.1" fill="#f5c518" stroke="none"/><circle class="an bead d3" cx="4" cy="12" r="2.1" fill="#f5c518" stroke="none"/></svg>`,
+  clones: `<svg class="svgi" viewBox="0 0 24 24"><rect class="bx" x="2" y="11" width="7.5" height="11" rx="1.4"/><rect class="bx" x="14.5" y="11" width="7.5" height="11" rx="1.4"/><path d="M2.6 16.5h6.3M15.1 16.5h6.3" stroke="#1a9e97" stroke-width="3"/><path class="an dash" d="M5.8 11C5.8 1 18.2 1 18.2 11" stroke="#1a9e97" stroke-width="1.7" stroke-dasharray="3 2.4"/></svg>`,
+  names: `<svg class="svgi" viewBox="0 0 24 24"><rect class="bx" x="3" y="3" width="18" height="18" rx="2.2"/><rect x="5.5" y="5.5" width="13" height="5" rx="1" fill="#303038" stroke="none"/><path class="an type" d="M7.5 8h9" stroke="#fff" stroke-width="1.5" stroke-dasharray="9"/><path d="M7 14.5h3M14 14.5h3M7 18h3M14 18h3" stroke-width="1.5" opacity=".5"/></svg>`,
+  cycle: `<svg class="svgi" viewBox="0 0 24 24"><g class="an turn"><circle cx="12" cy="12" r="8.4" stroke="#c2432b" stroke-width="1.9" stroke-dasharray="4 3"/></g><circle cx="12" cy="3.6" r="2.4" class="bx"/><circle cx="19.3" cy="16.2" r="2.4" class="bx"/><circle cx="4.7" cy="16.2" r="2.4" class="bx"/></svg>`,
+};
+const SC_BX = (x, y, w, h, t) => `<rect class="bd" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>${t ? `<text class="lb" x="${x + w / 2}" y="${y + h / 2 + 3.5}">${t}</text>` : ""}`;
+const SCENES = {
+  deps: `<svg class="sc" viewBox="0 0 220 96">${SC_BX(8, 8, 38, 28, "A")}${SC_BX(174, 8, 38, 28, "B")}${SC_BX(8, 58, 38, 28, "C")}${SC_BX(174, 58, 38, 28, "D")}
+    <path d="M46 22H174" stroke="#7d7279" stroke-width="7" stroke-linecap="round"/><path class="flow" d="M50 22H170" stroke="#fff" stroke-width="2"/>
+    <path d="M46 72H174" stroke="#c2432b" stroke-width="12" stroke-linecap="round"/><path class="flow" d="M50 68.5H170" stroke="#fff" stroke-width="1.8"/><path class="flow rev" d="M50 75.5H170" stroke="#fff" stroke-width="1.8"/>
+    <text class="cp" x="110" y="12">A uses B: one way, grey</text><text class="cp" x="110" y="55">C and D use each other: red</text></svg>`,
+  cochange: `<svg class="sc" viewBox="0 0 220 96"><rect x="0" y="46" width="220" height="5" rx="2.5" fill="#9fc8e0" opacity=".55"/>${SC_BX(18, 8, 44, 32, "A")}${SC_BX(158, 8, 44, 32, "B")}
+    <path class="drift" d="M40 51V72H180V51" fill="none" stroke="#24407a" stroke-width="2.2" stroke-dasharray="6 5"/>
+    <circle class="tick" cx="110" cy="72" r="4" fill="#24407a"/><text class="cp" x="110" y="90">no link between them · changed in the same commits</text></svg>`,
+  beads: `<svg class="sc" viewBox="0 0 220 96">${SC_BX(8, 12, 40, 32, "used")}${SC_BX(172, 12, 40, 32, "user")}
+    <path d="M48 28H172" stroke="#cfc7bf" stroke-width="9" stroke-linecap="round"/>
+    ${[0, 1, 2, 3].map((i) => `<circle class="rbead" style="animation-delay:${-i * 0.7}s" cx="52" cy="28" r="4.2" fill="#f5c518" stroke="#b8920f" stroke-width=".8"/>`).join("")}
+    <path d="M70 66h80" stroke="currentColor" stroke-width="1.4" marker-end="url(#arw)"/><defs><marker id="arw" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="currentColor" stroke-width="1.3"/></marker></defs>
+    <text class="cp" x="110" y="84">a change spreads from used to user</text></svg>`,
+  clones: `<svg class="sc" viewBox="0 0 220 96"><defs><pattern id="hzp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#bfe3df"/><path d="M0 0v6" stroke="#1a9e97" stroke-width="2.4"/></pattern></defs>
+    <g class="bd2"><rect x="14" y="30" width="54" height="14"/><rect x="14" y="44" width="54" height="22" fill="url(#hzp)"/><rect x="14" y="66" width="54" height="16"/><rect x="152" y="26" width="54" height="18"/><rect x="152" y="44" width="54" height="18" fill="url(#hzp)"/><rect x="152" y="62" width="54" height="20"/></g>
+    <path d="M68 55C86 4 134 4 152 53" fill="none" stroke="#1a9e97" stroke-width="2.2" opacity=".55"/><path class="echo" d="M68 55C86 4 134 4 152 53" fill="none" stroke="#1a9e97" stroke-width="3.6" stroke-linecap="round" pathLength="100"/>
+    <text class="cp" x="41" y="93">file one</text><text class="cp" x="179" y="93">file two</text><text class="cp" x="110" y="52">same code</text></svg>`,
+  names: `<svg class="sc" viewBox="0 0 220 96"><rect class="bd" x="64" y="14" width="92" height="74" rx="3"/><rect x="64" y="14" width="92" height="17" fill="#303038"/><text class="lb2" x="110" y="26.5">billing</text>
+    ${[0, 1, 2].map((r) => [0, 1, 2].map((c) => `<rect x="${73 + c * 28}" y="${40 + r * 16}" width="14" height="9" rx="1.5" fill="#ffd27a" opacity=".8"/>`).join("")).join("")}
+    <text class="cp" x="110" y="7">the room's name, along the top of its facade</text></svg>`,
+  cycle: `<svg class="sc" viewBox="0 0 220 96"><path id="cyl" d="M110 24L168 74H52Z" fill="none" stroke="#c2432b" stroke-width="2.4" stroke-dasharray="6 4" stroke-linejoin="round" class="drift2"/>
+    <circle r="4.4" fill="#c2432b"><animateMotion dur="3.2s" repeatCount="indefinite" path="M110 24L168 74H52Z"/></circle><circle r="4.4" fill="#c2432b"><animateMotion dur="3.2s" begin="-1.6s" repeatCount="indefinite" path="M110 24L168 74H52Z"/></circle>
+    ${SC_BX(92, 4, 36, 24, "A")}${SC_BX(150, 58, 36, 24, "B")}${SC_BX(34, 58, 36, 24, "C")}<text class="cp" x="110" y="92">A uses B, B uses C, C uses A</text></svg>`,
+  strata: `<svg class="sc" viewBox="0 0 220 96"><g class="fl">${[["#3572a5", 14], ["#e0a526", 22], ["#3572a5", 10], ["#8a4fa0", 18], ["#e0a526", 12]].map(([c, h], i, a) => { const y = 88 - a.slice(0, i + 1).reduce((s, x) => s + x[1], 0); return `<rect style="animation-delay:${i * 0.15}s" x="62" y="${y}" width="64" height="${h}" fill="${c}" stroke="#fff" stroke-width="1.2"/>`; }).join("")}</g>
+    <path d="M136 88V26" stroke="currentColor" stroke-width="1.2" marker-end="url(#arw2)"/><defs><marker id="arw2" markerWidth="8" markerHeight="8" refX="4" refY="2" orient="auto"><path d="M1 6l3-5 3 5" fill="none" stroke="currentColor" stroke-width="1.2"/></marker></defs>
+    <text class="cp" style="text-anchor:start" x="144" y="52">as high as</text><text class="cp" style="text-anchor:start" x="144" y="63">its lines</text><text class="cp" style="text-anchor:end" x="54" y="52">a floor</text><text class="cp" style="text-anchor:end" x="54" y="63">per file</text></svg>`,
+};
+// where on a building a mark stands: the podium seen from above, the front at the bottom
+const PLACE = {
+  classes: ["walls", "a lit window per class, on its file's floor"], maze: ["facade", "low on the front facade"], magic: ["roof", "pins on the roof"], dup: ["roof", "hatching over the roof"],
+  swallowed: ["right", "the right side of the podium"], todo: ["walls", "signs on the floor of the file"], violation: ["front", "the front of the podium"], hotspot: ["roof", "the roof turns warm"],
+  garden: ["left", "the left side of the podium"], docs: ["corner", "the front-right corner"], bus: ["backright", "the back of the right side"], bikes: ["frontline", "along the front"],
+  build: ["roof", "on the roof"], smoke: ["roof", "from a chimney on the roof"], glass: ["walls", "over the facades"], kit: ["roof", "on the roof"], host: ["back", "a cable up the back wall"], prefab: ["walls", "corrugated walls"],
+};
+const PLAN_ZONES = {
+  left: '<rect x="16" y="10" width="20" height="74"/>', right: '<rect x="84" y="10" width="20" height="74"/>', front: '<rect x="38" y="68" width="46" height="16"/>',
+  frontline: '<rect x="38" y="68" width="40" height="16"/>', corner: '<rect x="84" y="68" width="20" height="16"/>', backright: '<rect x="84" y="10" width="20" height="24"/>',
+  back: '<rect x="38" y="10" width="46" height="14"/>', roof: '<rect x="40" y="26" width="40" height="38" rx="2"/>', walls: '<rect x="40" y="26" width="40" height="38" rx="2" fill="none" stroke-width="4"/>',
+  facade: '<path d="M40 64H80" stroke-width="5" fill="none"/>',
+};
+function plan(zone, caption) {
+  const zs = Object.entries(PLAN_ZONES).map(([k, d]) => d.replace(/^<(\w+)/, `<$1 class="z ${k}${k === zone ? " on" : ""}"`)).join("");
+  return `<figure class="plan"><svg viewBox="0 0 120 100" aria-hidden="true"><rect class="pod" x="14" y="8" width="92" height="78" rx="5"/><rect class="bld" x="40" y="26" width="40" height="38" rx="2"/>${zs}<text x="60" y="96" class="fr">▼ front</text></svg><figcaption>${caption}</figcaption></figure>`;
+}
+function art(k, ico) { // the drawing at the top of a row's ?
+  if (SCENES[k]) return `<div class="art">${SCENES[k]}</div>`;
+  const z = PLACE[k];
+  if (!ico && !z) return "";
+  return `<div class="art two">${ico ? `<img class="big" data-spin="${ico}" src="${icon(ico)}" alt="">` : ""}${z ? plan(z[0], z[1]) : ""}</div>`;
+}
 // ------------------------------------------------------------------ legend
 // a vertical key on the right: a word per row, its count, and a ? that says what it means
 function legend() {
   popFor(null);
+  SPINNING.forEach((_, im) => spin(im, false));
   const pairs = pairsOf(), rooms = (f) => IDS.filter((r) => f(ROOMS[r])).length, n = (k, w) => (k ? `${k} ${w}${k === 1 ? "" : "s"}` : "none");
   const q = (about) => `<span class="q" tabindex="0" data-about="${esc(about)}">?</span>`;
-  const row = (k, sw, name, count, about, ico) => `<div class="row"><button class="lay" data-k="${k}" aria-pressed="${SHOW[k]}" aria-label="${esc(name)}: show or hide">${ico ? `<img class="ico" src="${icon(ico)}" alt="">` : `<i style="${sw}"></i>`}<span class="nm">${name}</span><span class="cnt">${count}</span></button>${q(about)}</div>`;
+  const row = (k, sw, name, count, about, ico) => `<div class="row"><button class="lay" data-k="${k}" aria-pressed="${SHOW[k]}" aria-label="${esc(name)}: show or hide">${ico ? `<img class="ico" data-spin="${ico}" src="${icon(ico)}" alt="">` : SVGI[k] || `<i style="${sw}"></i>`}<span class="nm">${name}</span><span class="cnt">${count}</span></button>${q(art(k, ico) + about)}</div>`;
   const key = (c, name, full) => `<div class="key" title="${esc(full || name)}"><i style="background:${c}"></i><span>${esc(name)}</span></div>`;
   const by = { lang: "Language", folder: "Folder", churn: "Recent changes", dup: "Duplication", cx: "Complexity", age: "Age" }[colorBy];
   const strata = colorBy === "folder"
@@ -3940,7 +4134,7 @@ function legend() {
   };
   const open = $("#legend details") ? $("#legend details").open : true;
   $("#legend").innerHTML = `<details ${open ? "open" : ""}><summary>Legend</summary>
-    <div class="hd">${by}${q(`<b>${form === "pits" ? "Strata" : "Floors"}</b>: ${form === "pits" ? "one band per file, as thick" : "one floor per file, as high"} as its lines. Coloured by ${by.toLowerCase()}: ${what}. Rooms: ${GROUP_NAME[grouping].toLowerCase()}.`)}</div>
+    <div class="hd">${by}${q(`${SCENES.strata}<b>${form === "pits" ? "Strata" : "Floors"}</b>: ${form === "pits" ? "one band per file, as thick" : "one floor per file, as high"} as its lines. Coloured by ${by.toLowerCase()}: ${what}. Rooms: ${GROUP_NAME[grouping].toLowerCase()}.`)}</div>
     ${strata}
     <div class="hd">Links</div>
     ${row("deps", "background:linear-gradient(90deg,#7d7279 50%,#c2432b 50%)", "Depends", cnt(deps), `<b>Depends on</b> (${form === "pits" ? "corridor" : "pipe"}): one room uses another. Grey one way, red where each uses the other.${unit(deps, "link")}`)}
@@ -3977,13 +4171,17 @@ function legend() {
     })()}
     ${form === "buildings" ? row("prefab", "background:repeating-linear-gradient(90deg,#c46a3c 0 2px,#e09a6c 2px 4px)", "Generated", cnt(r.prefab), `<b>Containers</b>: generated files, corrugated like shipping containers: counted, but not written by people.${unit(r.prefab, "room")}`, "prefab") : ""}
   </details>`;
+  const keys = [...new Set([...$("#legend").querySelectorAll("img[data-spin]")].map((i) => i.dataset.spin))], tok = (legend.tok = (legend.tok || 0) + 1);
+  const turnUp = () => { if (tok !== legend.tok) return; const k = keys.find((x) => !ICON_FRAMES[x]); if (k) { iconFrames(k); setTimeout(turnUp, 30); } };
+  setTimeout(turnUp, 800); // the turning pictures, made one icon at a time while the page is idle
 }
 // the card a ? opens, beside the right-hand column
 function popFor(el) {
   const pop = $("#pop");
   document.querySelectorAll(".q.on").forEach((x) => x !== el && x.classList.remove("on"));
+  spinAll(pop, false);
   if (!el) { pop.classList.remove("on"); return; }
-  el.classList.add("on"); pop.innerHTML = el.dataset.about; pop.classList.add("on");
+  el.classList.add("on"); pop.innerHTML = el.dataset.about; pop.classList.add("on"); spinAll(pop, true);
   const w = world.getBoundingClientRect(), r = el.getBoundingClientRect(), side = $(".side").getBoundingClientRect();
   pop.style.left = side.left - w.left - pop.offsetWidth - 10 + "px";
   pop.style.top = Math.max(8, Math.min(r.top - w.top - 10, w.height - pop.offsetHeight - 8)) + "px";
@@ -3991,6 +4189,14 @@ function popFor(el) {
 for (const [ev, on] of [["mouseover", true], ["focusin", true], ["mouseout", false], ["focusout", false]])
   world.addEventListener(ev, (e) => { const el = e.target.closest && e.target.closest(".q"); if (el && (on || !el.contains(e.relatedTarget))) popFor(on ? el : null); });
 const cloneCount = () => (DATA.clone_files || []).filter((c) => FLOOR_AT[c.a] && FLOOR_AT[c.b] && c.n >= CLONE_MIN).length || "–";
+let rowSpin = null; // the row pointed at: its picture turns
+$("#legend").addEventListener("mouseover", (e) => {
+  const im = e.target.closest(".lay") && e.target.closest(".lay").querySelector("img[data-spin]");
+  if (im === rowSpin) return;
+  if (rowSpin) spin(rowSpin, false);
+  if ((rowSpin = im || null)) spin(im, true);
+});
+$("#legend").addEventListener("mouseleave", () => { if (rowSpin) spin(rowSpin, false); rowSpin = null; });
 $("#legend").addEventListener("input", (e) => {
   if (e.target.id !== "clone-min") return;
   CLONE_MIN = +e.target.value; $("#clone-min-v").textContent = CLONE_MIN; $("#clone-n").textContent = cloneCount();
@@ -4006,8 +4212,8 @@ $("#legend").addEventListener("click", (e) => {
   if (REBUILD.has(k)) build(); else applyFades();
 });
 function tabs(id, attr, set) {
-  document.querySelectorAll(`#${id} button`).forEach((b) => b.addEventListener("click", () => {
-    document.querySelectorAll(`#${id} button`).forEach((x) => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll(`#${id} .opt`).forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(`#${id} .opt`).forEach((x) => x.setAttribute("aria-pressed", x === b));
     set(b.dataset[attr]);
   }));
 }
@@ -4067,16 +4273,27 @@ $("#drawer-close").addEventListener("click", () => drawer(false));
 new ResizeObserver(() => resize()).observe(world);
 $("#help-btn").addEventListener("click", () => { const open = $("#help").classList.toggle("open"); $("#help-btn").setAttribute("aria-expanded", open); });
 tabs("view-tabs", "v", (v) => setView(v, false, true));
-tabs("form-tabs", "f", (f) => {
-  if (f === form) return;
-  if (morph) finishMorph();
-  form = f;
-  const q = new URLSearchParams(location.search);
-  if (f === "buildings") q.set("form", f); else q.delete("form");
-  history.replaceState(null, "", location.pathname + (String(q) ? "?" + q : "") + location.hash);
-  build(); legend(); highlight(null); setView(viewKind, false, true);
+// the toolbar's dropdowns: the trigger shows what is chosen (its icon and name); a menu lists the choices
+document.querySelectorAll(".dd").forEach((dd) => {
+  const btn = dd.querySelector(".dd-btn"), sync = () => {
+    const on = dd.querySelector(".opt[aria-pressed='true']");
+    if (!on) return;
+    dd.querySelector(".dd-ico").innerHTML = on.querySelector("svg").outerHTML;
+    dd.querySelector(".dd-val").textContent = on.dataset.label;
+    btn.dataset.tip = `${dd.getAttribute("aria-label")}: ${on.dataset.label}`;
+  };
+  sync();
+  new MutationObserver(sync).observe(dd, { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
+  btn.addEventListener("click", () => {
+    const open = !dd.classList.contains("open");
+    document.querySelectorAll(".dd.open").forEach((x) => { x.classList.remove("open"); x.querySelector(".dd-btn").setAttribute("aria-expanded", false); });
+    dd.classList.toggle("open", open); btn.setAttribute("aria-expanded", open);
+  });
+  dd.querySelectorAll(".opt").forEach((o) => o.addEventListener("click", () => { dd.classList.remove("open"); btn.setAttribute("aria-expanded", false); btn.focus(); }));
 });
-document.querySelectorAll("#group-tabs button").forEach((b) => b.addEventListener("click", () => switchGrouping(b.dataset.g)));
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach((x) => { x.classList.remove("open"); x.querySelector(".dd-btn").setAttribute("aria-expanded", false); }); });
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".dd.open").forEach((x) => { x.classList.remove("open"); x.querySelector(".dd-btn").setAttribute("aria-expanded", false); }); });
+document.querySelectorAll("#group-tabs .opt").forEach((b) => b.addEventListener("click", () => switchGrouping(b.dataset.g)));
 tabs("color-tabs", "c", (c) => { colorBy = c; build(); legend(); highlight(hovered); if (selected) select(selected); needs = true; });
 
 // ------------------------------------------------------------------ the panel
@@ -4577,12 +4794,12 @@ window.addEventListener("keydown", (e) => {
 const NEXT = (sel) => () => { const bs = [...document.querySelectorAll(sel)], i = bs.findIndex((b) => b.getAttribute("aria-pressed") === "true"); return bs[(i + 1) % bs.length]; };
 const KEYS = {
   1: () => $('#view-tabs [data-v="top"]'), 2: () => $('#view-tabs [data-v="axo"]'), 3: () => $('#view-tabs [data-v="persp"]'), 4: () => $('#view-tabs [data-v="front"]'),
-  g: NEXT("#group-tabs button"), b: NEXT("#form-tabs button"), c: NEXT("#color-tabs button"),
+  g: NEXT("#group-tabs .opt"), c: NEXT("#color-tabs .opt"),
   y: () => ($("#cyc-grp").style.display === "none" ? null : $("#cyc-btn")), o: () => $("#panel-btn"), "?": () => $("#help-btn"),
   l: () => $("#legend summary"), r: () => $("#replay-btn"), t: () => $("#sky-auto"), w: () => (HAS_PEOPLE ? $("#roads-btn") : null),
 };
 for (const [k, sel] of [["1", '#view-tabs [data-v="top"]'], ["2", '#view-tabs [data-v="axo"]'], ["3", '#view-tabs [data-v="persp"]'], ["4", '#view-tabs [data-v="front"]'],
-  ["G", "#group-tabs button"], ["B", "#form-tabs button"], ["C", "#color-tabs button"], ["Y", "#cyc-btn"], ["R", "#replay-btn"], ["W", "#roads-btn"], ["T", "#sky-auto"], ["O", "#panel-btn"], ["?", "#help-btn"]])
+  ["Y", "#cyc-btn"], ["R", "#replay-btn"], ["W", "#roads-btn"], ["T", "#sky-auto"], ["O", "#panel-btn"], ["?", "#help-btn"]])
   document.querySelectorAll(sel).forEach((b) => { b.dataset.key = k; b.setAttribute("aria-keyshortcuts", k); });
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select, [contenteditable]") || $("#modal").classList.contains("open")) return;
@@ -4660,6 +4877,7 @@ function findPick(h) {
   if (cut >= 0 && TIER_IX[ROOMS[h.rid].tier] < cut) setCut(-1); // a room cut away: the whole stack back first
   select(h.rid); drawer(true); flyToRoom(h.rid, h.path);
 }
+$(".find").addEventListener("click", (e) => { if (e.target.id !== "find" && !e.target.closest(".find-list")) $("#find").focus(); });
 $("#find").addEventListener("input", (e) => { HITS = findHits(e.target.value); HIT = 0; findList(); });
 $("#find").addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { HIT = (HIT + (e.key === "ArrowDown" ? 1 : -1) + HITS.length) % Math.max(1, HITS.length); findList(); e.preventDefault(); }
@@ -5434,8 +5652,8 @@ const fromHash = decodeURIComponent(location.hash.slice(1));
 if (params.get("rooms") === "folder" || viewOf(fromHash) === "folder" || viewOf(params.get("classes")) === "folder") useView("folder");
 const startView = ["top", "axo", "persp", "front"].includes(params.get("view")) ? params.get("view") : "axo";
 if (ROOMS[params.get("classes")]) setTimeout(() => openClasses(params.get("classes")), 0);
-for (const [id, attr, v] of [["view-tabs", "v", startView], ["color-tabs", "c", colorBy], ["group-tabs", "g", grouping], ["form-tabs", "f", form]])
-  document.querySelectorAll(`#${id} button`).forEach((b) => b.setAttribute("aria-pressed", b.dataset[attr] === v));
+for (const [id, attr, v] of [["view-tabs", "v", startView], ["color-tabs", "c", colorBy], ["group-tabs", "g", grouping]])
+  document.querySelectorAll(`#${id} .opt`).forEach((b) => b.setAttribute("aria-pressed", b.dataset[attr] === v));
 const cutParam = TIERS.findIndex((t) => t.id === params.get("cut"));
 if (cutParam >= 0) cut = cutParam;
 build(); legend(); cutUI(); resize(); setView(startView); applySky();
