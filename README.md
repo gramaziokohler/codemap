@@ -1,54 +1,140 @@
+<div align="center">
+
 # codemap
 
-A spatial map of a code base, to see what the code is and where to review first. One static HTML page, nothing to
-serve.
+**Your code base as a city you can walk through.**
 
-- **Platforms** are the classic tiers (presentation, application, domain, data, integration), stacked. Each file is
-  sorted into one by what its code uses (UI, HTTP or a command line, nothing but logic, storage, another program's
-  API); where the code shows nothing, its path decides; `[tiers]` in the config overrides both. A platform's size comes
-  in steps and grows with the files on it.
-- **Rooms**, two ways. *By dependencies*: files of a tier that depend on each other and change together (Louvain).
-  *By folders*: the folders the code is filed in, a big folder split into its sub-folders. Switching moves every file
-  from one to the other; the panel says how far the two agree and where they do not.
-- **Pits** below each room, as deep as its code, one band per file; corridors and tubes for coupling; pins, hatching
-  and rubbish bins for magic values, duplication and swallowed errors; traffic cones for layer violations; hotspots,
-  cycles, clones.
-- **Views**: top, axonometric, perspective, front; a cross-section slider; a class diagram per room (ELK).
-- **Time of day**: a slider from dawn to night, or Auto (your clock); at night the page turns dark and the city lights
-  up.
-- **City elements**, each tied to the code: cranes (most recent churn), smoke (top crime-scene suspects), a glass curtain wall (abstract rooms), a roof kit (network big dish, storage tank, UI billboard, CLI door) and prefab containers (generated files), signposts (documentation: the share of public functions over 3 lines and classes that carry a docstring, or a `///` or `/** */` comment above them in C#, C++ and TypeScript; private names and property setters are not counted; a blade per documented quarter on the terrace's front-right corner, and a Docs switch in the panel that colours each floor by its file's share), warning signs (TODO, FIXME/XXX and HACK comments, read from the comments only: a striped sign per marker on the file's floor, yellow and black for a TODO, red and white for a FIXME or HACK; a building's panel lists what each says), and gardens (what the tests reach: a lawn along the left side of each building's podium, a stretch per file, green where a test imports the file or a class deriving from it, bare paving where none does, and a row of tall trees on the green; rubbish bins for swallowed errors on the right side, closer the better tested). Test files are read for this only, never mapped: exclude patterns that only name tests (`tests/*`, `*/test_*.py`) do not keep them out, and a Python test file counts only if it holds `test…` functions. This is reach, not line coverage. In the buildings form each building stands on a podium, the garden on its terrace, and the pipes of its tier run into the podium. In the panel, a Floors / Tests switch over the skyline and over a building's elevation colours each floor by the tests that reach its file; the elevation grows the building's garden
-- **Who knows the code**, from `git log` (lines added and removed per person and file, at most 300 per commit and file so a move or a reformat makes no owner; bots left out; names as `.mailmap` gives them), shown only where more than one person wrote the code: a bus at the back of a building's right side where one person wrote two thirds of it or more, its board naming them, grey and out of service when that person has not committed for a year; a bike along the front, from the signpost, for each person who changed the building in the last six months (both counted back from the newest commit). Pointing at a building's bikes, or at a bike in the panel, lays the streets at the podium's height (the pipes ghosted) and each rider's path along them, in their colour, joining the buildings they wrote (2% of the lines or more); a Roads button in the toolbar (W) shows everyone's. The building's panel gives the bus factor (the fewest people who wrote more than half of it) and who wrote each file; an Owners switch colours each floor by its main author's share. People are letters (A, B, … by how much of the code each changed); `--author-names` puts their names in the map and its JSON.
-- **Plug-ins**: code that calls a host program (Rhino, Grasshopper, Revit, Archicad, Blender; recorded per file as `hosts`) is wired by cable to that host's factory, on a small platform beside its tier
-- **Network**: per networked file, whether it calls out, serves or holds a live connection, and the outside hosts it names (`net`); each host a satellite orbiting over the city, the calling rooms' dishes tracking it; a server a lattice mast
-- **Screens** beside the map (tabs at the top): a *crime scene* (changes × complexity, after Tornhill) ranking the
-  rooms to review first, with the evidence against each; and a *coupling* matrix ordered down the stack, so the
-  dependencies that go back up, the cycles and the hidden coupling stand out. A ? explains every number.
+Every file a floor, every group of files a building, every tier of the architecture a platform:
+the city shows what the code is, how it hangs together, who knows it and where to review first.
 
-Languages: Python, C#, C++, TypeScript, JavaScript (tree-sitter). Everything is derived anew on each run, with fixed
-seeds; nothing is pinned.
+One static HTML page. Nothing to install for the reader, nothing to serve.
 
-## What the analysis rests on
+<img src="docs/images/hero.jpg" alt="compas_timber as a city: buildings on the domain platform, pipes between them, the application platform hovering above" width="100%">
+
+<sub><i>compas_timber, mapped. The domain tier is the large platform; application floats above it, data and integration below.</i></sub>
+
+</div>
+
+---
+
+## Reading the city
+
+<img src="docs/images/anatomy.jpg" alt="One building with its parts labelled: floors, warning signs, garden, podium, pins, hatched roof, bus, signpost, bikes" width="100%">
+
+| | |
+|---|---|
+| **Platform** | A tier: presentation, application, domain, data, integration. Each file is sorted by what its code uses (UI, HTTP or a command line, nothing but logic, storage, another program's API); where the code shows nothing, its path decides. |
+| **Building** | A room: files that depend on each other and change together (*by dependencies*, Louvain), or the folders they are filed in (*by folders*). Switching moves every file from one to the other, and the panel says how far the two agree. |
+| **Floor** | A file, as tall as its lines, the biggest at the bottom; coloured by language, folder, recent change, duplication, complexity or age. |
+| **Pipe** | A dependency, routed along the streets: grey one way, red where each uses the other; yellow beads flow the way a change spreads. Navy dashed cables under the glass are files that only *change* together. |
+| **Podium** | Every building stands on one; pipes of the same tier run into it, and its terrace carries the garden, the bins, the cone, the signpost, the bus and the bikes. |
+
+### What stands on it
+
+<table>
+<tr>
+<td align="center" width="12.5%"><img src="docs/images/icons/garden-1.png" width="72"><br><b>Garden</b><br><sub>tests reach it</sub></td>
+<td align="center" width="12.5%"><img src="docs/images/icons/docs-4.png" width="72"><br><b>Signpost</b><br><sub>a blade per documented quarter</sub></td>
+<td align="center" width="12.5%"><img src="docs/images/icons/todo-todo.png" width="72"><br><b>Warning signs</b><br><sub>TODO, FIXME, HACK</sub></td>
+<td align="center" width="12.5%"><img src="docs/images/icons/bus-1.png" width="72"><br><b>Bus</b><br><sub>one person wrote ⅔ of it</sub></td>
+<td align="center" width="12.5%"><img src="docs/images/icons/bus-0.png" width="72"><br><b>Out of service</b><br><sub>…and has left</sub></td>
+<td align="center" width="12.5%"><img src="docs/images/icons/bikes.png" width="72"><br><b>Bikes</b><br><sub>people at work, last 6 months</sub></td>
+<td align="center" width="12.5%"><img src="docs/images/icons/build.png" width="72"><br><b>Crane</b><br><sub>most recent churn</sub></td>
+<td align="center" width="12.5%"><img src="docs/images/icons/smoke-1.png" width="72"><br><b>Smoke</b><br><sub>top crime-scene suspect</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/icons/magic-2.png" width="72"><br><b>Pins</b><br><sub>magic values</sub></td>
+<td align="center"><img src="docs/images/icons/dup.png" width="72"><br><b>Hatching</b><br><sub>much copied code</sub></td>
+<td align="center"><img src="docs/images/icons/swallowed.png" width="72"><br><b>Rubbish bin</b><br><sub>a swallowed error</sub></td>
+<td align="center"><img src="docs/images/icons/violation.png" width="72"><br><b>Cone</b><br><sub>a layer violation</sub></td>
+<td align="center"><img src="docs/images/icons/maze-2.png" width="72"><br><b>Maze</b><br><sub>average complexity</sub></td>
+<td align="center"><img src="docs/images/icons/classes.png" width="72"><br><b>Lit windows</b><br><sub>a class each</sub></td>
+<td align="center"><img src="docs/images/icons/glass-05.png" width="72"><br><b>Glass wall</b><br><sub>abstract code</sub></td>
+<td align="center"><img src="docs/images/icons/kit-network.png" width="72"><br><b>Dish</b><br><sub>calls the network</sub></td>
+</tr>
+</table>
+
+Also on the roofs: a water tank (storage), a billboard (UI), a lit door (command line), a lattice mast (a server).
+Ribbed containers are generated files. Code that runs inside Rhino, Grasshopper, Revit, Archicad or Blender is wired
+by cable to that program's factory beside its tier; every web address the code names is a satellite circling the city.
+
+---
+
+## Many ways to look
+
+<table>
+<tr>
+<td width="33%"><img src="docs/images/pits.jpg" alt="The pits form"><br><b>Pits.</b> The same rooms dug below the platform, as deep as their code, one band per file.</td>
+<td width="33%"><img src="docs/images/night.jpg" alt="The city at night"><br><b>Night.</b> A slider from dawn to night, or <i>Auto</i> with your clock. After dark the windows and the warning lights come on.</td>
+<td width="33%"><img src="docs/images/roads.jpg" alt="Roads and paths"><br><b>Roads.</b> Each person's path joins the buildings they wrote, a bike riding along it. The pipes fade out to make room.</td>
+</tr>
+</table>
+
+Top, axonometric, perspective and front views; a cross-section slider through the tiers; find a room or a file
+(<kbd>/</kbd>); a replay where each file appears when it last changed; a class diagram per room (ELK). Every toolbar
+button has a key; the <kbd>?</kbd> explains every symbol.
+
+## Who knows the code
+
+<img src="docs/images/panel-scenes.png" alt="A bus stop with the bus factor, a bus naming its owner, and a row of bikes; the city's bus station and bike racks" width="100%">
+
+From `git log`: the lines each person added and removed in each file. Moves and reformats are capped so they
+make no owner, and bots are left out.
+
+- The **bus factor** of a building is the fewest people who wrote more than half of it.
+- Where one person wrote two thirds or more, a **bus** waits at the back of the building. It runs grey and *out of service* once that person has not committed for a year.
+- A **bike** stands out front for each person who changed the building in the last six months. Point at the bikes and their riders' paths appear.
+- An **Owners** switch colours each floor by its main author's share: blue for shared, amber for one person, grey for someone who has left.
+
+People are letters (A, B, …, by how much of the code each changed). Use `--author-names` to show their names.
+
+## The panel and the screens
+
+<table>
+<tr>
+<td width="34%" valign="top"><img src="docs/images/panel.jpg" alt="The building panel"><br><b>A building's panel.</b> Its elevation with a Floors / Tests / Docs / Owners switch, an inspection report, its neighbourhood, its unfinished work, who knows it, and its logbook.</td>
+<td width="66%" valign="top"><img src="docs/images/crime.jpg" alt="The crime scene"><br><b>Crime scene.</b> Changes × complexity, after Tornhill: the rooms to review first, with the evidence against each.<br><br><img src="docs/images/coupling.jpg" alt="The coupling matrix"><br><b>Coupling.</b> Who uses whom, ordered down the stack, so dependencies that go back up, the cycles and the hidden coupling stand out.</td>
+</tr>
+</table>
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+  repo[(Repository)] --> ts[tree-sitter<br/>syntax of every file]
+  repo --> git[git log<br/>history, authors]
+  repo -. optional .-> scip[SCIP indexers<br/>Pyright · TypeScript · Roslyn]
+  ts --> model{{model}}
+  git --> model
+  scip --> model
+  model --> rooms[rooms<br/>Louvain or folders]
+  rooms --> layout[tiers, plots, streets]
+  layout --> page[[index.html<br/>three.js city]]
+```
 
 - **Syntax** (every language): [tree-sitter](https://tree-sitter.github.io) parses each file; size, functions,
-  complexity (McCabe: decisions per function), parameters, magic values, swallowed errors and clones (a rolling hash
-  over runs of 60 tokens that keep their names, only literals blanked, each spanning 5 lines or more; counted in
-  copied lines) are counted on the syntax trees.
+  complexity (McCabe), parameters, magic values, swallowed errors, TODO comments, documentation and clones (a rolling
+  hash over runs of 60 tokens, each spanning 5 lines or more) are counted on the syntax trees.
 - **References, resolved** where a compiler-grade indexer covers the language (`[index]` in the config): the
   [SCIP](https://github.com/sourcegraph/scip) indexers [scip-python](https://github.com/sourcegraph/scip-python)
-  (Pyright), [scip-typescript](https://github.com/sourcegraph/scip-typescript) (the TypeScript compiler) and
-  [scip-dotnet](https://github.com/sourcegraph/scip-dotnet) (Roslyn; each project restored, Windows-only target
-  frameworks allowed, so a Revit add-in indexes on Linux) record every definition and every reference with the
-  symbol it means. Which file depends on which, which class derives
-  from or uses which, come from those; nothing is guessed by name.
-- **References, matched by name** elsewhere: imports resolved to files, and names one file defines that another uses
-  (only names defined in at most two files). Good hints, not proof: a common name can link the wrong file.
-- **History**: `git log` for recent changes, what changes together (co-change) and hotspots.
-- **Rooms and layout**: Louvain communities and spring layouts (networkx), with fixed seeds and a fixed order.
+  (Pyright), [scip-typescript](https://github.com/sourcegraph/scip-typescript) and
+  [scip-dotnet](https://github.com/sourcegraph/scip-dotnet) (Roslyn; Windows-only target frameworks allowed, so a
+  Revit add-in indexes on Linux) record every definition and reference with the symbol it means.
+- **References, matched by name** elsewhere: imports resolved to files, and names one file defines that another uses.
+  Good hints, not proof; the page always says how much of the code is resolved and how much rests on names.
+- **Tests** are read, never mapped: a test reaches a file it imports, or one holding a base class of what it imports.
+  This is reach, not line coverage.
+- **History**: churn, co-change, hotspots, age and ownership from `git log`.
+- **Layout**: Louvain communities and spring layouts (networkx) with fixed seeds, so the city stays put while the code
+  does.
 
-The page says how much of the code is resolved (overall, per room, a *Resolved* column), so it is always clear which
-numbers rest on the compiler and which on names. C++ (scip-clang) is next.
+Languages: Python, C#, C++, TypeScript, JavaScript.
 
-## As a GitHub Action
+## Use it
+
+### As a GitHub Action
 
 ```yaml
 jobs:
@@ -57,7 +143,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0          # the history: churn, co-change, hotspots
+          fetch-depth: 0          # the history: churn, co-change, hotspots, owners
       - uses: gramaziokohler/codemap@main
         with:
           config: .github/codemap.toml
@@ -72,23 +158,28 @@ Inputs: `config` (default `codemap.toml`), `root` (default `.`), `out` (default 
 model as JSON), `index` (default `true`: run the indexers in `[index]`), `setup` (default `true`: run the `[index]`
 setup commands first). Output: `page`, the path of `index.html`.
 
-## Locally
+### Locally
 
 ```sh
 uv run codemap.py --config path/to/codemap.toml --root path/to/repo --out /tmp/map
 open /tmp/map/index.html
 ```
 
-`uv` reads the dependencies from the script's header (tree-sitter-language-pack, networkx, numpy). With `--index` the
-indexers in `[index]` run through `npx` (Node 18 or newer) and, for C#, `dotnet` (the .NET 8 SDK), on the
-environments already there; `--setup` runs the
-`[index]` setup commands first, as the action does. `--scip PATH[=FOLDER]` reads an index made beforehand. `--author-names` names the people in the map (by default, letters).
+`uv` reads the dependencies from the script's header (tree-sitter-language-pack, networkx, numpy).
 
-## The config
+| Option | |
+|---|---|
+| `--index` | run the indexers in `[index]` (through `npx`, Node 18+; for C#, `dotnet`, the .NET 8 SDK) |
+| `--setup` | with `--index`: run the `[index]` setup commands first, as the action does |
+| `--scip PATH[=FOLDER]` | read an index made beforehand |
+| `--json PATH` | also write the model as JSON |
+| `--author-names` | name the people in the map (by default, letters) |
+
+### The config
 
 See [examples/codemap.toml](examples/codemap.toml): `title`, `rooms` (how many to aim for), `include` and `exclude`
-(globs), `generated` (counted, not judged), `[anchors]` (pull a component toward a side), `[tiers]` (a file's
-tier by hand) and `[index]` (which folders to index, and how to set them up).
+(globs), `generated` (counted, not judged), `[anchors]` (pull a component toward a side), `[tiers]` (a file's tier by
+hand) and `[index]` (which folders to index, and how to set them up).
 
 ## Vendored
 
